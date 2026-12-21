@@ -38,17 +38,17 @@
     <input id="itemPrice" type="number" placeholder="تمن الحاجة كام؟" class="w-full px-3 py-2 rounded-xl border text-sm">
 
     <p class="font-bold text-sm">من فين؟</p>
-    <input id="pBuild" placeholder="اسم المحل أو رقم العمارة" class="w-full px-3 py-2 rounded-xl border text-sm">
-    <input id="pStreet" placeholder="اسم الشارع" class="w-full px-3 py-2 rounded-xl border text-sm">
+    <input id="pBuild" placeholder="اسم المحل أو رقم العمارة - زي كنافة وبسبوسة" class="w-full px-3 py-2 rounded-xl border text-sm">
+    <input id="pStreet" placeholder="اسم الشارع - زي جسر السويس" class="w-full px-3 py-2 rounded-xl border text-sm">
 
     <p class="font-bold text-sm">إلى فين؟</p>
-    <input id="dBuild" placeholder="اسم المحل أو رقم العمارة" class="w-full px-3 py-2 rounded-xl border text-sm">
-    <input id="dStreet" placeholder="اسم الشارع" class="w-full px-3 py-2 rounded-xl border text-sm">
+    <input id="dBuild" placeholder="اسم المحل أو رقم العمارة - زي 176" class="w-full px-3 py-2 rounded-xl border text-sm">
+    <input id="dStreet" placeholder="اسم الشارع - زي حسن الصياد" class="w-full px-3 py-2 rounded-xl border text-sm">
 
-    <p id="mapMsg" class="text-xs text-slate-500 text-center">جوجل ماب هيحسب المسافة تلقائي من الشارع والمحل اللي كتبتهم - من فين لفين</p>
+    <p id="mapMsg" class="text-xs text-slate-500 text-center">هنبعت للمندوب لينك جوجل ماب بالاسم بالظبط، هو يدوس عليه وجوجل يوديه للمحل بالظبط</p>
 
     <div id="priceBox" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-sm font-bold text-center">
-      <div>المسافة: <span id="showKm">0</span> كيلو - جوجل ماب حسبها من فين لفين</div>
+      <div>المسافة: <span id="showKm">0</span> كيلو - محسوبة من فين لفين</div>
       <div>سعر التوصيل: <span id="showFee">0</span> ج - المسافة × 8 ج</div>
       <div>تمن الحاجة: <span id="showItemPrice">0</span> ج</div>
       <div class="text-base">المجموع اللي هتدفعه: <span id="showTotal">0</span> ج</div>
@@ -93,7 +93,6 @@ function esc(s){
 let myPhone = localStorage.getItem("wassal_client_phone") || "";
 if(myPhone) document.getElementById("cPhone").value = myPhone;
 let activeId = null, myOrders = [];
-
 let pickupLatLng = null, dropLatLng = null, googleLink = "";
 let calcKm = 0, calcFee = 0, calcTotal = 0;
 
@@ -107,14 +106,19 @@ function updatePrice(){
   document.getElementById("showFee").textContent = calcFee;
   document.getElementById("showItemPrice").textContent = price;
   document.getElementById("showTotal").textContent = calcTotal;
-  document.getElementById("mapMsg").textContent = "تمام ✅ جوجل ماب حسبها: " + calcKm + " كيلو من فين لفين";
+  document.getElementById("mapMsg").textContent = "تمام ✅ المسافة: " + calcKm + " كيلو، والمندوب هيوصله بلينك جوجل ماب بالاسم بالظبط";
 }
 
-async function geocodeAddr(q){
-  let res = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" + encodeURIComponent(q + ", Egypt"));
-  let data = await res.json();
-  if(!data.length) return null;
-  return [parseFloat(data[0].lat), parseFloat(data[0].lon)];
+async function geocodeStreet(street){
+  let tries = [street + ", القاهرة, مصر", "شارع " + street + ", القاهرة", street + ", مصر", street];
+  for(let q of tries){
+    try{
+      let res = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" + encodeURIComponent(q));
+      let data = await res.json();
+      if(data.length) return [parseFloat(data[0].lat), parseFloat(data[0].lon)];
+    }catch(e){}
+  }
+  return null;
 }
 
 async function getRoadKm(a, b){
@@ -132,17 +136,26 @@ async function getRoadKm(a, b){
 }
 
 async function calcFromAddresses(){
-  let pQ = document.getElementById("pBuild").value.trim() + " " + document.getElementById("pStreet").value.trim();
-  let dQ = document.getElementById("dBuild").value.trim() + " " + document.getElementById("dStreet").value.trim();
-  if(!pQ.trim() || !dQ.trim()) return false;
-  document.getElementById("mapMsg").textContent = "جوجل ماب بيحسب من فين لفين... استنى ثانية";
-  let p = await geocodeAddr(pQ);
-  let d = await geocodeAddr(dQ);
-  if(!p || !d) return false;
-  pickupLatLng = p; dropLatLng = d;
-  calcKm = await getRoadKm(p, d);
-  if(calcKm < 1) calcKm = 1;
-  googleLink = "https://www.google.com/maps/dir/?api=1&origin=" + p[0] + "," + p[1] + "&destination=" + d[0] + "," + d[1];
+  let pStreet = document.getElementById("pStreet").value.trim();
+  let dStreet = document.getElementById("dStreet").value.trim();
+  let pBuild = document.getElementById("pBuild").value.trim();
+  let dBuild = document.getElementById("dBuild").value.trim();
+  if(!pStreet || !dStreet) return false;
+  // لينك جوجل ماب المجاني - بالاسم بالظبط زي ما بتكتب في جوجل
+  // ده اللي المندوب هيدوس عليه وجوجل هيوديه للمحل بالظبط
+  googleLink = "https://www.google.com/maps/dir/?api=1&origin=" + encodeURIComponent(pBuild + " " + pStreet + ", القاهرة") + "&destination=" + encodeURIComponent(dBuild + " " + dStreet + ", القاهرة");
+  document.getElementById("mapMsg").textContent = "جاري حساب المسافة...";
+  let p = await geocodeStreet(pStreet);
+  let d = await geocodeStreet(dStreet);
+  if(p && d){
+    pickupLatLng = p; dropLatLng = d;
+    calcKm = await getRoadKm(p, d);
+    if(calcKm < 1) calcKm = 1;
+    updatePrice();
+    return true;
+  }
+  // لو الشارع غريب، منوقفش الأوردر - هنخلي المسافة تقديرية والمندوب هيوصل بلينك جوجل
+  if(!calcKm) calcKm = 5;
   updatePrice();
   return true;
 }
@@ -151,7 +164,7 @@ let calcTimer = null;
 ["pBuild","pStreet","dBuild","dStreet","itemPrice"].forEach(function(id){
   document.getElementById(id).addEventListener("input", function(){
     clearTimeout(calcTimer);
-    calcTimer = setTimeout(function(){ calcFromAddresses(); }, 1200);
+    calcTimer = setTimeout(function(){ calcFromAddresses(); }, 1000);
     if(id === "itemPrice") updatePrice();
   });
 });
@@ -167,20 +180,17 @@ document.getElementById("orderBtn").addEventListener("click", async function(){
   if(phone.length < 11) return alert("اكتب رقم موبايل صح");
   if(!item) return alert("اكتب عايز توصل إيه");
   if(!pb || !ps || !dbld || !ds) return alert("اكتب اسم المحل / العمارة والشارع في الاستلام والتوصيل");
-  if(!pickupLatLng || !dropLatLng){
-    let ok = await calcFromAddresses();
-    if(!ok) return alert("معرفتش أوصل للعنوان، اتأكد إنك كاتب الشارع والمحل صح");
-  }
+  await calcFromAddresses();
   updatePrice();
-  let km = calcKm;
-  let fee = calcFee;
-  let total = calcTotal;
+  let km = calcKm || 5;
+  let fee = calcFee || Math.round(km * 8);
+  let total = price + fee;
   localStorage.setItem("wassal_client_phone", phone);
   let id = "ord_" + Date.now();
   db.ref("wassal_orders/"+id).set({
     id:id, clientPhone:phone, item:item, itemPrice:price,
-    pickup:{place:"", street:ps, building:pb, address:pb+" "+ps, lat:pickupLatLng[0], lng:pickupLatLng[1]},
-    dropoff:{place:"", street:ds, building:dbld, address:dbld+" "+ds, lat:dropLatLng[0], lng:dropLatLng[1]},
+    pickup:{place:"", street:ps, building:pb, address:pb+" "+ps, lat:pickupLatLng?pickupLatLng[0]:null, lng:pickupLatLng?pickupLatLng[1]:null},
+    dropoff:{place:"", street:ds, building:dbld, address:dbld+" "+ds, lat:dropLatLng?dropLatLng[0]:null, lng:dropLatLng?dropLatLng[1]:null},
     distanceKm:km, deliveryFee:fee, originalDeliveryFee:fee, total:total,
     googleMapsLink:googleLink,
     status:"pending", messages:{}, time:new Date().toLocaleString("ar-EG")
