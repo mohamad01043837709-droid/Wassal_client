@@ -38,12 +38,12 @@
     <input id="itemPrice" type="number" placeholder="تمن الحاجة كام؟" class="w-full px-3 py-2 rounded-xl border text-sm">
 
     <p class="font-bold text-sm">من فين؟</p>
-    <input id="pBuild" placeholder="اسم المحل أو رقم العمارة - زي كنافة وبسبوسة" class="w-full px-3 py-2 rounded-xl border text-sm">
-    <input id="pStreet" placeholder="اسم الشارع - زي جسر السويس" class="w-full px-3 py-2 rounded-xl border text-sm">
+    <input id="pBuild" placeholder="اسم المحل أو رقم العمارة" class="w-full px-3 py-2 rounded-xl border text-sm">
+    <input id="pStreet" placeholder="اسم الشارع" class="w-full px-3 py-2 rounded-xl border text-sm">
 
     <p class="font-bold text-sm">إلى فين؟</p>
-    <input id="dBuild" placeholder="اسم المحل أو رقم العمارة - زي 176" class="w-full px-3 py-2 rounded-xl border text-sm">
-    <input id="dStreet" placeholder="اسم الشارع - زي حسن الصياد" class="w-full px-3 py-2 rounded-xl border text-sm">
+    <input id="dBuild" placeholder="اسم المحل أو رقم العمارة" class="w-full px-3 py-2 rounded-xl border text-sm">
+    <input id="dStreet" placeholder="اسم الشارع" class="w-full px-3 py-2 rounded-xl border text-sm">
 
     <p id="mapMsg" class="text-xs text-slate-500 text-center">هنبعت للمندوب لينك جوجل ماب بالاسم بالظبط، هو يدوس عليه وجوجل يوديه للمحل بالظبط</p>
 
@@ -109,16 +109,32 @@ function updatePrice(){
   document.getElementById("mapMsg").textContent = "تمام ✅ المسافة: " + calcKm + " كيلو، والمندوب هيوصله بلينك جوجل ماب بالاسم بالظبط";
 }
 
-async function geocodeStreet(street){
-  let tries = [street + ", القاهرة, مصر", "شارع " + street + ", القاهرة", street + ", مصر", street];
-  for(let q of tries){
+async function geocodeCandidates(fullAddress){
+  let queries = [fullAddress + ", القاهرة, مصر", fullAddress + ", مصر"];
+  for(let q of queries){
     try{
-      let res = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" + encodeURIComponent(q));
+      let url = "https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=eg&viewbox=31.0,30.30,31.60,29.90&bounded=1&q=" + encodeURIComponent(q);
+      let res = await fetch(url);
       let data = await res.json();
-      if(data.length) return [parseFloat(data[0].lat), parseFloat(data[0].lon)];
+      if(data.length){
+        let out = [];
+        data.forEach(function(r){
+          let la = parseFloat(r.lat), lo = parseFloat(r.lon);
+          if(la >= 29.90 && la <= 30.30 && lo >= 31.0 && lo <= 31.60) out.push([la, lo]);
+        });
+        if(out.length) return out;
+      }
     }catch(e){}
   }
-  return null;
+  return [];
+}
+
+function haversineKm(a, b){
+  let R = 6371;
+  let dLat = (b[0]-a[0]) * Math.PI/180;
+  let dLng = (b[1]-a[1]) * Math.PI/180;
+  let x = Math.sin(dLat/2)*Math.sin(dLat/2) + Math.cos(a[0]*Math.PI/180)*Math.cos(b[0]*Math.PI/180)*Math.sin(dLng/2)*Math.sin(dLng/2);
+  return 2 * R * Math.asin(Math.sqrt(x));
 }
 
 async function getRoadKm(a, b){
@@ -128,11 +144,7 @@ async function getRoadKm(a, b){
     let data = await res.json();
     if(data.routes && data.routes.length) return Math.round((data.routes[0].distance / 1000) * 10) / 10;
   }catch(e){}
-  let R = 6371;
-  let dLat = (b[0]-a[0]) * Math.PI/180;
-  let dLng = (b[1]-a[1]) * Math.PI/180;
-  let x = Math.sin(dLat/2)*Math.sin(dLat/2) + Math.cos(a[0]*Math.PI/180)*Math.cos(b[0]*Math.PI/180)*Math.sin(dLng/2)*Math.sin(dLng/2);
-  return Math.round((2 * R * Math.asin(Math.sqrt(x))) * 10) / 10;
+  return Math.round(haversineKm(a, b) * 10) / 10;
 }
 
 async function calcFromAddresses(){
@@ -141,20 +153,24 @@ async function calcFromAddresses(){
   let pBuild = document.getElementById("pBuild").value.trim();
   let dBuild = document.getElementById("dBuild").value.trim();
   if(!pStreet || !dStreet) return false;
-  // لينك جوجل ماب المجاني - بالاسم بالظبط زي ما بتكتب في جوجل
-  // ده اللي المندوب هيدوس عليه وجوجل هيوديه للمحل بالظبط
   googleLink = "https://www.google.com/maps/dir/?api=1&origin=" + encodeURIComponent(pBuild + " " + pStreet + ", القاهرة") + "&destination=" + encodeURIComponent(dBuild + " " + dStreet + ", القاهرة");
   document.getElementById("mapMsg").textContent = "جاري حساب المسافة...";
-  let p = await geocodeStreet(pStreet);
-  let d = await geocodeStreet(dStreet);
-  if(p && d){
-    pickupLatLng = p; dropLatLng = d;
-    calcKm = await getRoadKm(p, d);
+  let pList = await geocodeCandidates(pBuild + " " + pStreet);
+  let dList = await geocodeCandidates(dBuild + " " + dStreet);
+  if(pList.length && dList.length){
+    let bestP = pList[0], bestD = dList[0], bestDist = 99999;
+    pList.forEach(function(p){
+      dList.forEach(function(d){
+        let dd = haversineKm(p, d);
+        if(dd < bestDist){ bestDist = dd; bestP = p; bestD = d; }
+      });
+    });
+    pickupLatLng = bestP; dropLatLng = bestD;
+    calcKm = await getRoadKm(bestP, bestD);
     if(calcKm < 1) calcKm = 1;
     updatePrice();
     return true;
   }
-  // لو الشارع غريب، منوقفش الأوردر - هنخلي المسافة تقديرية والمندوب هيوصل بلينك جوجل
   if(!calcKm) calcKm = 5;
   updatePrice();
   return true;
