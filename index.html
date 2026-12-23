@@ -68,6 +68,8 @@ let activeId=null, myOrders=[];
 let pickupLatLng=null, dropLatLng=null, googleLink="";
 let calcKm=0, calcFee=0, calcTotal=0, appliedCoupon=null, appliedCouponDisc=0;
 let isSendingOrder = false;
+let lastOrderFingerprint = "";
+let lastOrderTime = 0;
 function showRegistered(){
   if(myPhone && myName){
     document.getElementById("registerBox").classList.add("hidden");
@@ -101,25 +103,53 @@ async function getRoadKm(a,b){ try{ let res=await fetch("https://router.project-
 async function calcFromAddresses(){ let ps=document.getElementById("pStreet").value.trim(), ds=document.getElementById("dStreet").value.trim(), pb=document.getElementById("pBuild").value.trim(), db2=document.getElementById("dBuild").value.trim(); if(!ps||!ds) return false; googleLink="https://www.google.com/maps/dir/?api=1&origin="+encodeURIComponent(pb+" "+ps+", القاهرة")+"&destination="+encodeURIComponent(db2+" "+ds+", القاهرة"); let pL=await geocodeCandidates(pb+" "+ps), dL=await geocodeCandidates(db2+" "+ds); if(pL.length&&dL.length){ pickupLatLng=pL[0]; dropLatLng=dL[0]; calcKm=await getRoadKm(pL[0], dL[0]); if(calcKm<1) calcKm=1; updatePrice(); return true; } if(!calcKm) calcKm=5; updatePrice(); return true; }
 let calcTimer=null;
 ["pBuild","pStreet","dBuild","dStreet","itemPrice"].forEach(function(id){ document.getElementById(id).addEventListener("input", function(){ clearTimeout(calcTimer); calcTimer=setTimeout(function(){ calcFromAddresses(); },1000); if(id==="itemPrice") updatePrice(); }); });
+function clearOrderForm(){
+  document.getElementById("item").value="";
+  document.getElementById("itemPrice").value="";
+  document.getElementById("pBuild").value="";
+  document.getElementById("pStreet").value="";
+  document.getElementById("dBuild").value="";
+  document.getElementById("dStreet").value="";
+  document.getElementById("couponCode").value="";
+  document.getElementById("priceBox").classList.add("hidden");
+  document.getElementById("couponMsg").textContent="";
+  calcKm=0; calcFee=0; calcTotal=0; appliedCoupon=null; appliedCouponDisc=0; pickupLatLng=null; dropLatLng=null; googleLink="";
+}
 document.getElementById("orderBtn").addEventListener("click", async function(){
   if(isSendingOrder) return;
   if(!myPhone) return alert("سجل الأول");
-  let item=document.getElementById("item").value.trim(); let price=parseFloat(document.getElementById("itemPrice").value)||0; let pb=document.getElementById("pBuild").value.trim(), ps=document.getElementById("pStreet").value.trim(), dbld=document.getElementById("dBuild").value.trim(), ds=document.getElementById("dStreet").value.trim(); if(!item) return alert("اكتب عايز توصل إيه"); if(!pb||!ps||!dbld||!ds) return alert("اكتب العنوان كامل");
+  let item=document.getElementById("item").value.trim();
+  let price=parseFloat(document.getElementById("itemPrice").value)||0;
+  let pb=document.getElementById("pBuild").value.trim(), ps=document.getElementById("pStreet").value.trim(), dbld=document.getElementById("dBuild").value.trim(), ds=document.getElementById("dStreet").value.trim();
+  if(!item) return alert("اكتب عايز توصل إيه");
+  if(!pb||!ps||!dbld||!ds) return alert("اكتب العنوان كامل");
+  let fingerprint = item+"|"+price+"|"+pb+" "+ps+"|"+dbld+" "+ds;
+  if(fingerprint===lastOrderFingerprint && (Date.now()-lastOrderTime)<60000){
+    alert("الأوردر ده اتبعت خلاص، اكتب أوردر جديد");
+    return;
+  }
   isSendingOrder = true;
   let btn = document.getElementById("orderBtn");
   btn.disabled = true;
-  btn.textContent = "بيتبعت... استنى ⏳";
+  btn.textContent = "بيتبعت... ⏳";
   btn.classList.add("opacity-50");
   try{
     await calcFromAddresses(); updatePrice();
     let km=calcKm||5, fee=calcFee||Math.round(km*8), total=price+fee-appliedCouponDisc; if(total<0) total=0;
-    let id="ord_"+Date.now();
+    let id="ord_"+Date.now()+"_"+Math.floor(Math.random()*1000);
     await db.ref("wassal_orders/"+id).set({id:id, clientPhone:myPhone, clientName:myName, item:item, itemPrice:price, pickup:{place:"", street:ps, building:pb, address:pb+" "+ps, lat:pickupLatLng?pickupLatLng[0]:null, lng:pickupLatLng?pickupLatLng[1]:null}, dropoff:{place:"", street:ds, building:dbld, address:dbld+" "+ds, lat:dropLatLng?dropLatLng[0]:null, lng:dropLatLng?dropLatLng[1]:null}, distanceKm:km, deliveryFee:fee, originalDeliveryFee:fee, total:total, couponCode:appliedCoupon||"", couponDiscount:appliedCouponDisc||0, googleMapsLink:googleLink, status:"pending", messages:{}, time:new Date().toLocaleString("ar-EG")});
-    document.getElementById("orderMsg").textContent="تم ✅ أوردرك اتبعت - هتدفع "+total+" ج"; activeId=id;
+    document.getElementById("orderMsg").textContent="تم ✅ أوردرك اتبعت - هتدفع "+total+" ج";
+    activeId=id;
+    lastOrderFingerprint=fingerprint;
+    lastOrderTime=Date.now();
+    clearOrderForm();
   } catch(e){
     alert("حصل مشكلة، جرب تاني");
   }
-  setTimeout(function(){ isSendingOrder=false; btn.disabled=false; btn.textContent="اطلب دلوقتي ✅"; btn.classList.remove("opacity-50"); }, 3000);
+  isSendingOrder=false;
+  btn.disabled=false;
+  btn.textContent="اطلب دلوقتي ✅";
+  btn.classList.remove("opacity-50");
 });
 db.ref("wassal_orders").on("value", function(s){ let all=Object.values(s.val()||{}); myOrders=all.filter(function(o){ return o.clientPhone===myPhone; }); myOrders.forEach(function(o){ if(lastStatusMap[o.id]&&lastStatusMap[o.id]!==o.status){ playSound(); let txt=o.status==="accepted"?"المندوب قبل أوردرك ✅":o.status==="picked_up"?"المندوب استلم ✅":o.status==="done"?"تم التسليم ✅":"تحديث في أوردرك"; showNotif("تحديث أوردرك 📦", txt); } lastStatusMap[o.id]=o.status; }); let box=document.getElementById("myOrders"); if(!myOrders.length){ box.innerHTML="<div class='text-center text-slate-400 text-xs py-4'>لسه مفيش أوردرات</div>"; return; } box.innerHTML=""; myOrders.reverse().forEach(function(o){ let d=document.createElement("div"); d.className="p-3 border rounded-xl bg-white"; let st=o.status==="pending"?"بانتظار مندوب":o.status==="accepted"?"تم القبول":o.status==="picked_up"?"تم الاستلام":"تم ✅"; let extra=""; if(o.extraStatus==="waiting"){ extra="<div class='bg-amber-50 border rounded-xl p-2 mt-2 text-xs'>المندوب طالب زيادة "+o.deliveryExtra+" ج - <button onclick=\"extraAns('"+o.id+"','accepted')\" class='px-2 py-1 bg-emerald-600 text-white rounded-lg font-bold'>اقبل ✅</button> <button onclick=\"extraAns('"+o.id+"','rejected')\" class='px-2 py-1 bg-red-600 text-white rounded-lg font-bold'>ارفض ❌</button></div>"; } d.innerHTML="<b>"+esc(o.item)+"</b> - "+esc(st)+"<br><span class='text-xs'>من: "+esc(o.pickup.building)+" "+esc(o.pickup.street)+" إلى: "+esc(o.dropoff.building)+" "+esc(o.dropoff.street)+" - هتدفع: "+o.total+" ج</span>"+extra; d.onclick=function(){ activeId=o.id; renderChat(); }; box.appendChild(d); }); if(activeId) renderChat(); });
 function extraAns(id, ans){ let o=myOrders.find(function(x){ return x.id===id; }); if(!o) return; if(ans==="accepted"){ db.ref("wassal_orders/"+id).update({extraStatus:"accepted"}); } else { let orig=o.originalDeliveryFee||o.deliveryFee; db.ref("wassal_orders/"+id).update({deliveryFee:orig, total:o.itemPrice+orig, extraStatus:"rejected", settlement:{ratePerKm:8, debtRate:0.2, debtAmount:Math.round(orig*0.2), courierNet:Math.round(orig*0.8)}}); } }
