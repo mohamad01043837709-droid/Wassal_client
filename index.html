@@ -14,7 +14,14 @@
 <script id="firebase-rules" type="application/json">
 {
   "rules": {
-    "wassal_orders": { ".indexOn": ["clientPhone"], ".read": "auth != null", ".write": "auth != null" },
+    "wassal_orders": {
+      ".indexOn": ["clientPhone"],
+      ".read": "auth != null && query.orderByChild == 'clientPhone'",
+      ".write": "auth != null",
+      "$orderId": {
+        ".validate": "newData.hasChildren(['id','clientPhone','total']) && newData.child('total').val() >= 0 && (!data.exists() || newData.child('clientPhone').val() == data.child('clientPhone').val())"
+      }
+    },
     "wassal_clients": { ".read": "auth != null", ".write": "auth != null" },
     "wassal_coupons": { ".read": "auth != null", ".write": false },
     "wassal_support": { ".read": "auth != null", ".write": "auth != null" },
