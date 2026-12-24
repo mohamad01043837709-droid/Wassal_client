@@ -8,210 +8,231 @@
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <style>*{font-family:"Cairo",sans-serif}</style>
+<script id="firebase-rules" type="application/json">
+{
+  "rules": {
+    "wassal_orders": { ".indexOn": ["clientPhone"], ".read": "auth != null", ".write": "auth != null" },
+    "wassal_clients": { ".read": "auth != null", ".write": "auth != null" },
+    "wassal_coupons": { ".read": "auth != null", ".write": false },
+    "wassal_support": { ".read": "auth != null", ".write": "auth != null" },
+    "wassal_complaints": { ".read": "auth != null", ".write": "auth != null" },
+    "wassal_loyalty": { ".read": "auth != null", ".write": false },
+    "wassal_vip": { ".read": "auth != null", ".write": false }
+  }
+}
+</script>
 </head>
-<body class="bg-[#f4f6f9]">
+<body class="bg-[#f4f6f9] text-slate-900">
 <header class="bg-white border-b"><div class="max-w-3xl mx-auto px-4 py-3 flex justify-between items-center"><div class="flex gap-2 items-center"><div class="w-10 h-10 rounded-xl bg-teal-700 text-white flex items-center justify-center font-extrabold">و</div><div><h1 class="font-extrabold">وصل أي حاجة</h1><p class="text-[11px] text-slate-500">اطلب أي حاجة من أي حتة</p></div></div><span class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-800">عميل</span></div></header>
 <main class="max-w-3xl mx-auto px-4 py-5 space-y-4">
-<button id="installBtn" class="w-full py-3 rounded-2xl bg-slate-900 text-white font-extrabold">📲 ثبّت التطبيق على الشاشة</button>
-<button onclick="enableSound()" class="w-full py-2 rounded-xl bg-amber-400 font-bold text-sm">🔔 شغل صوت التنبيهات</button>
-<div id="registerBox" class="bg-white rounded-2xl border p-5 space-y-3">
-<h2 class="font-extrabold">👋 سجل الأول</h2>
-<input id="cName" placeholder="اسمك" class="w-full px-3 py-2 rounded-xl border text-sm">
-<input id="cPhone" placeholder="رقم موبايلك 01xxxxxxxxx" class="w-full px-3 py-2 rounded-xl border text-sm">
-<button onclick="registerClient()" class="w-full py-3 rounded-2xl bg-slate-900 text-white font-extrabold">تم التسجيل ✅</button>
-<p id="regMsg" class="text-center text-sm font-bold text-emerald-700"></p>
-</div>
+<div id="adminBox" class="hidden"><button onclick="copyRules()" type="button" class="w-full py-2 rounded-xl bg-amber-400 font-bold text-xs">📋 انسخ الـ Rules - للأدمن بس</button><p class="text-[11px] text-center text-slate-500">الصقه في Firebase > Realtime Database > Rules > Publish - مرة واحدة بس</p></div>
+<button id="installBtn" type="button" class="w-full py-3 rounded-2xl bg-slate-900 text-white font-extrabold">📲 ثبّت التطبيق على الشاشة</button>
+<button id="soundBtn" type="button" class="w-full py-2 rounded-xl bg-amber-400 font-bold text-sm">🔔 شغل صوت التنبيهات</button>
+<div id="registerBox" class="bg-white rounded-2xl border p-5 space-y-3"><h2 class="font-extrabold">👋 سجل الأول</h2><input id="cName" placeholder="اسمك" maxlength="40" class="w-full px-3 py-2 rounded-xl border text-sm"><input id="cPhone" inputmode="tel" placeholder="رقم موبايلك 01xxxxxxxxx" maxlength="15" class="w-full px-3 py-2 rounded-xl border text-sm"><button id="registerBtn" type="button" class="w-full py-3 rounded-2xl bg-slate-900 text-white font-extrabold">تم التسجيل ✅</button><p id="regMsg" class="text-center text-sm font-bold text-emerald-700"></p></div>
 <div id="welcomeBox" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-center"><b id="welcomeName">أهلاً بيك</b><p class="text-xs">انت مسجل، مش هنطلب منك اسمك ورقمك تاني ✅</p></div>
-<div id="orderBox" class="hidden bg-white rounded-2xl border p-5 space-y-3">
-<h2 class="font-extrabold">📦 اطلب دلوقتي</h2>
-<input id="item" placeholder="عايز توصل إيه؟" class="w-full px-3 py-2 rounded-xl border text-sm">
-<input id="itemPrice" type="number" placeholder="تمن الحاجة كام؟" class="w-full px-3 py-2 rounded-xl border text-sm">
-<p class="font-bold text-sm">من فين؟</p>
-<input id="pBuild" placeholder="اسم المحل أو رقم العمارة" class="w-full px-3 py-2 rounded-xl border text-sm">
-<input id="pStreet" placeholder="اسم الشارع + المنطقة" class="w-full px-3 py-2 rounded-xl border text-sm">
-<select id="pGov" class="w-full px-3 py-2 rounded-xl border text-sm"><option value="القاهرة">القاهرة</option><option value="الجيزة">الجيزة</option><option value="القليوبية">القليوبية</option><option value="الإسكندرية">الإسكندرية</option><option value="الدقهلية">الدقهلية</option><option value="الغربية">الغربية</option><option value="الشرقية">الشرقية</option><option value="المنوفية">المنوفية</option><option value="البحيرة">البحيرة</option><option value="كفر الشيخ">كفر الشيخ</option><option value="دمياط">دمياط</option><option value="بورسعيد">بورسعيد</option><option value="الإسماعيلية">الإسماعيلية</option><option value="السويس">السويس</option><option value="الفيوم">الفيوم</option><option value="بني سويف">بني سويف</option><option value="المنيا">المنيا</option><option value="أسيوط">أسيوط</option><option value="سوهاج">سوهاج</option><option value="قنا">قنا</option><option value="الأقصر">الأقصر</option><option value="أسوان">أسوان</option><option value="البحر الأحمر">البحر الأحمر</option><option value="مطروح">مطروح</option><option value="شمال سيناء">شمال سيناء</option><option value="جنوب سيناء">جنوب سيناء</option><option value="الوادي الجديد">الوادي الجديد</option></select>
-<p class="font-bold text-sm">إلى فين؟</p>
-<input id="dBuild" placeholder="اسم المحل أو رقم العمارة" class="w-full px-3 py-2 rounded-xl border text-sm">
-<input id="dStreet" placeholder="اسم الشارع + المنطقة" class="w-full px-3 py-2 rounded-xl border text-sm">
-<select id="dGov" class="w-full px-3 py-2 rounded-xl border text-sm"><option value="القاهرة">القاهرة</option><option value="الجيزة">الجيزة</option><option value="القليوبية">القليوبية</option><option value="الإسكندرية">الإسكندرية</option><option value="الدقهلية">الدقهلية</option><option value="الغربية">الغربية</option><option value="الشرقية">الشرقية</option><option value="المنوفية">المنوفية</option><option value="البحيرة">البحيرة</option><option value="كفر الشيخ">كفر الشيخ</option><option value="دمياط">دمياط</option><option value="بورسعيد">بورسعيد</option><option value="الإسماعيلية">الإسماعيلية</option><option value="السويس">السويس</option><option value="الفيوم">الفيوم</option><option value="بني سويف">بني سويف</option><option value="المنيا">المنيا</option><option value="أسيوط">أسيوط</option><option value="سوهاج">سوهاج</option><option value="قنا">قنا</option><option value="الأقصر">الأقصر</option><option value="أسوان">أسوان</option><option value="البحر الأحمر">البحر الأحمر</option><option value="مطروح">مطروح</option><option value="شمال سيناء">شمال سيناء</option><option value="جنوب سيناء">جنوب سيناء</option><option value="الوادي الجديد">الوادي الجديد</option></select>
-<p id="mapMsg" class="text-xs text-slate-500 text-center">اختار المحافظة، واكتب الشارع والمنطقة</p>
-<div id="priceBox" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-sm font-bold text-center">
-<div>المسافة: <span id="showKm">0</span> كيلو</div>
-<div>سعر التوصيل: <span id="showFee">0</span> ج</div>
-<div>تمن الحاجة: <span id="showItemPrice">0</span> ج</div>
-<div id="couponRow" class="hidden text-amber-700">خصم الكوبون: - <span id="showCouponDisc">0</span> ج</div>
-<div class="text-base">المجموع: <span id="showTotal">0</span> ج</div>
-</div>
-<input id="couponCode" placeholder="عندك كوبون؟ اكتب الكود هنا" class="w-full px-3 py-2 rounded-xl border border-yellow-400 text-sm">
-<button onclick="applyCoupon()" class="w-full py-2 rounded-xl bg-yellow-400 font-bold text-sm">🎟️ تفعيل الكوبون</button>
-<p id="couponMsg" class="text-center text-xs font-bold text-emerald-700"></p>
-<button id="orderBtn" class="w-full py-3 rounded-2xl bg-teal-700 text-white font-extrabold">اطلب دلوقتي ✅</button>
-<p id="orderMsg" class="text-center text-sm font-bold text-emerald-700"></p>
-</div>
+<div id="orderBox" class="hidden bg-white rounded-2xl border p-5 space-y-3"><h2 class="font-extrabold">📦 اطلب دلوقتي</h2><input id="item" placeholder="عايز توصل إيه؟" maxlength="80" class="w-full px-3 py-2 rounded-xl border text-sm"><input id="itemPrice" type="number" min="0" max="1000000" step="1" placeholder="تمن الحاجة كام؟" class="w-full px-3 py-2 rounded-xl border text-sm"><p class="font-bold text-sm">من فين؟</p><input id="pBuild" placeholder="اسم المحل أو رقم العمارة" maxlength="80" class="w-full px-3 py-2 rounded-xl border text-sm"><input id="pStreet" placeholder="اسم الشارع" maxlength="100" class="w-full px-3 py-2 rounded-xl border text-sm"><select id="pGov" class="w-full px-3 py-2 rounded-xl border text-sm"><option value="القاهرة">القاهرة</option><option value="الجيزة">الجيزة</option><option value="القليوبية">القليوبية</option><option value="الإسكندرية">الإسكندرية</option><option value="الدقهلية">الدقهلية</option><option value="الغربية">الغربية</option><option value="الشرقية">الشرقية</option><option value="المنوفية">المنوفية</option><option value="البحيرة">البحيرة</option><option value="كفر الشيخ">كفر الشيخ</option><option value="دمياط">دمياط</option><option value="بورسعيد">بورسعيد</option><option value="الإسماعيلية">الإسماعيلية</option><option value="السويس">السويس</option><option value="الفيوم">الفيوم</option><option value="بني سويف">بني سويف</option><option value="المنيا">المنيا</option><option value="أسيوط">أسيوط</option><option value="سوهاج">سوهاج</option><option value="قنا">قنا</option><option value="الأقصر">الأقصر</option><option value="أسوان">أسوان</option><option value="البحر الأحمر">البحر الأحمر</option><option value="مطروح">مطروح</option><option value="شمال سيناء">شمال سيناء</option><option value="جنوب سيناء">جنوب سيناء</option><option value="الوادي الجديد">الوادي الجديد</option></select><p class="font-bold text-sm">إلى فين؟</p><input id="dBuild" placeholder="اسم المحل أو رقم العمارة" maxlength="80" class="w-full px-3 py-2 rounded-xl border text-sm"><input id="dStreet" placeholder="اسم الشارع" maxlength="100" class="w-full px-3 py-2 rounded-xl border text-sm"><select id="dGov" class="w-full px-3 py-2 rounded-xl border text-sm"><option value="القاهرة">القاهرة</option><option value="الجيزة">الجيزة</option><option value="القليوبية">القليوبية</option><option value="الإسكندرية">الإسكندرية</option><option value="الدقهلية">الدقهلية</option><option value="الغربية">الغربية</option><option value="الشرقية">الشرقية</option><option value="المنوفية">المنوفية</option><option value="البحيرة">البحيرة</option><option value="كفر الشيخ">كفر الشيخ</option><option value="دمياط">دمياط</option><option value="بورسعيد">بورسعيد</option><option value="الإسماعيلية">الإسماعيلية</option><option value="السويس">السويس</option><option value="الفيوم">الفيوم</option><option value="بني سويف">بني سويف</option><option value="المنيا">المنيا</option><option value="أسيوط">أسيوط</option><option value="سوهاج">سوهاج</option><option value="قنا">قنا</option><option value="الأقصر">الأقصر</option><option value="أسوان">أسوان</option><option value="البحر الأحمر">البحر الأحمر</option><option value="مطروح">مطروح</option><option value="شمال سيناء">شمال سيناء</option><option value="جنوب سيناء">جنوب سيناء</option><option value="الوادي الجديد">الوادي الجديد</option></select><p id="mapMsg" class="text-xs text-slate-500 text-center">اكتب العنوان واختار المحافظة، والسعر هيتحسب لوحده</p><div id="priceBox" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-sm font-bold text-center space-y-1"><div>المسافة: <span id="showKm">0</span> كيلو</div><div>سعر التوصيل: <span id="showFee">0</span> ج</div><div>تمن الحاجة: <span id="showItemPrice">0</span> ج</div><div id="couponRow" class="hidden text-amber-700">خصم الكوبون: - <span id="showCouponDisc">0</span> ج</div><div class="text-base">المجموع: <span id="showTotal">0</span> ج</div></div><input id="couponCode" placeholder="عندك كوبون؟ اكتب الكود هنا" maxlength="20" class="w-full px-3 py-2 rounded-xl border border-yellow-400 text-sm"><button id="couponBtn" type="button" class="w-full py-2 rounded-xl bg-yellow-400 font-bold text-sm">🎟️ تفعيل الكوبون</button><p id="couponMsg" class="text-center text-xs font-bold text-emerald-700"></p><button id="orderBtn" type="button" class="w-full py-3 rounded-2xl bg-teal-700 text-white font-extrabold">اطلب دلوقتي ✅</button><p id="orderMsg" class="text-center text-sm font-bold text-emerald-700"></p></div>
 <div class="bg-white rounded-2xl border p-5"><h2 class="font-extrabold">أوردراتي</h2><div id="myOrders" class="space-y-3 mt-3 text-sm"></div></div>
-<div class="bg-white rounded-2xl border p-5"><h2 class="font-extrabold">محادثة المندوب</h2><div id="chat" class="h-32 overflow-y-auto bg-slate-50 border rounded-xl p-3 my-2 text-xs">اطلب الأول</div><div class="flex gap-2"><input id="chatIn" placeholder="اكتب للمندوب..." class="flex-1 px-3 py-2 rounded-xl border text-sm"><button id="chatBtn" class="px-4 py-2 rounded-xl bg-teal-700 text-white font-bold">إرسال</button></div></div>
-<div class="bg-white rounded-2xl border p-5"><h2 class="font-extrabold">💬 الدعم</h2><p class="text-xs text-slate-500 mt-1">كلم الدعم لو عندك أي مشكلة</p><div id="supportChat" class="h-32 overflow-y-auto bg-slate-50 border rounded-xl p-3 my-2 text-xs">اكتب مشكلتك هنا، والدعم هيرد عليك</div><div class="flex gap-2"><input id="supportIn" placeholder="اكتب للدعم..." class="flex-1 px-3 py-2 rounded-xl border text-sm"><button onclick="sendSupportMsg()" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold">إرسال</button></div><a href="https://wa.me/201043837709" target="_blank" class="block text-center mt-2 py-2 rounded-xl bg-emerald-600 text-white font-bold text-sm">💬 واتساب الدعم مباشرة</a></div>
-<div class="bg-white rounded-2xl border p-5"><h2 class="font-extrabold">أدواتي</h2><div class="flex flex-wrap gap-2 mt-3"><button onclick="showMyPoints()" class="px-3 py-2 bg-yellow-100 rounded-xl text-xs font-bold">⭐ نقطي</button><button onclick="checkMyVIP()" class="px-3 py-2 bg-purple-600 text-white rounded-xl text-xs font-bold">👑 هل أنا VIP؟</button><button onclick="addComplaintClient()" class="px-3 py-2 bg-red-100 rounded-xl text-xs font-bold">😡 شكوى للمشرف</button><button onclick="showAppInfoClient()" class="px-3 py-2 bg-white border rounded-xl text-xs font-bold">ℹ️ معلومات</button><button onclick="refreshAllClient()" class="px-3 py-2 bg-white border rounded-xl text-xs font-bold">🔄 ريفريش</button></div><p class="text-xs text-slate-500 mt-2 text-center">الشغل حر 24 ساعة ✅</p></div>
+<div class="bg-white rounded-2xl border p-5"><h2 class="font-extrabold">محادثة المندوب</h2><div id="chat" class="h-32 overflow-y-auto bg-slate-50 border rounded-xl p-3 my-2 text-xs">اطلب الأول</div><div class="flex gap-2"><input id="chatIn" placeholder="اكتب للمندوب..." maxlength="500" class="flex-1 px-3 py-2 rounded-xl border text-sm"><button id="chatBtn" type="button" class="px-4 py-2 rounded-xl bg-teal-700 text-white font-bold">إرسال</button></div></div>
+<div class="bg-white rounded-2xl border p-5"><h2 class="font-extrabold">💬 الدعم</h2><p class="text-xs text-slate-500 mt-1">كلم الدعم لو عندك أي مشكلة</p><div id="supportChat" class="h-32 overflow-y-auto bg-slate-50 border rounded-xl p-3 my-2 text-xs">اكتب مشكلتك هنا، والدعم هيرد عليك</div><div class="flex gap-2"><input id="supportIn" placeholder="اكتب للدعم..." maxlength="500" class="flex-1 px-3 py-2 rounded-xl border text-sm"><button id="supportBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold">إرسال</button></div><a href="https://wa.me/201043837709" target="_blank" rel="noopener noreferrer" class="block text-center mt-2 py-2 rounded-xl bg-emerald-600 text-white font-bold text-sm">💬 واتساب الدعم مباشرة</a></div>
+<div class="bg-white rounded-2xl border p-5"><h2 class="font-extrabold">أدواتي</h2><div class="flex flex-wrap gap-2 mt-3"><button id="pointsBtn" type="button" class="px-3 py-2 bg-yellow-100 rounded-xl text-xs font-bold">⭐ نقطي</button><button id="vipBtn" type="button" class="px-3 py-2 bg-purple-600 text-white rounded-xl text-xs font-bold">👑 هل أنا VIP؟</button><button id="complaintBtn" type="button" class="px-3 py-2 bg-red-100 rounded-xl text-xs font-bold">😡 شكوى للمشرف</button><button id="infoBtn" type="button" class="px-3 py-2 bg-white border rounded-xl text-xs font-bold">ℹ️ معلومات</button><button id="refreshBtn" type="button" class="px-3 py-2 bg-white border rounded-xl text-xs font-bold">🔄 ريفريش</button></div><p class="text-xs text-slate-500 mt-2 text-center">الشغل حر 24 ساعة ✅</p></div>
 </main>
 <script>
+if(new URLSearchParams(location.search).get("admin")==="1"){ document.getElementById("adminBox").classList.remove("hidden"); }
+function copyRules(){ const t=document.getElementById("firebase-rules").textContent.trim(); if(navigator.clipboard && typeof navigator.clipboard.writeText==="function"){ navigator.clipboard.writeText(t).then(()=>alert("اتنسخ ✅ الصقه في Firebase > Realtime Database > Rules ودوس Publish")).catch(()=>fallbackCopy(t)); } else { fallbackCopy(t); } }
+function fallbackCopy(t){ try{ const ta=document.createElement("textarea"); ta.value=t; ta.style.position="fixed"; ta.style.opacity="0"; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta); alert("اتنسخ ✅ الصقه في Firebase > Realtime Database > Rules ودوس Publish"); }catch(_){ alert("انسخ الجيسون من أول الملف"); } }
 firebase.initializeApp({apiKey:"AIzaSyCQcnlOxguN-gEWY9Wf_Mr5GDjKFbqDsHg",authDomain:"saree3-d9156.firebaseapp.com",databaseURL:"https://saree3-d9156-default-rtdb.firebaseio.com",projectId:"saree3-d9156",storageBucket:"saree3-d9156.firebasestorage.app",messagingSenderId:"110861858344",appId:"1:110861858344:web:e23c3fc0d2323b5825a71d"});
 const db = firebase.database();
-function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
-function safePhone(p){ return String(p||"").replace(/[^0-9+]/g,"").slice(0,15); }
-let soundOn=false, lastStatusMap={}, lastChatMsgCount=0;
-function playSound(){ if(!soundOn) return; try{ let a=new Audio("https://actions.google.com/sounds/v1/alarms/beep_short.ogg"); a.play().catch(function(){}); }catch(e){} try{ if(navigator.vibrate) navigator.vibrate([200,100,200]); }catch(e){} }
-function showNotif(t,b){ try{ if("Notification" in window && Notification.permission==="granted" && document.hidden){ new Notification(t,{body:b}); } }catch(e){} }
-function enableSound(){ soundOn=true; try{ if("Notification" in window && Notification.permission!=="granted"){ Notification.requestPermission(); } }catch(e){} playSound(); alert("تم ✅ الصوت اشتغل"); }
-let myPhone = localStorage.getItem("wassal_client_phone") || "";
-let myName = localStorage.getItem("wassal_client_name") || "";
-let activeId=null, myOrders=[];
-let pickupLatLng=null, dropLatLng=null, googleLink="";
-let calcKm=0, calcFee=0, calcTotal=0, appliedCoupon=null, appliedCouponDisc=0;
-let isSendingOrder = false;
-let lastOrderFingerprint = "";
-let lastOrderTime = 0;
-function showRegistered(){
-  if(myPhone && myName){
-    document.getElementById("registerBox").classList.add("hidden");
-    document.getElementById("orderBox").classList.remove("hidden");
-    document.getElementById("welcomeBox").classList.remove("hidden");
-    document.getElementById("welcomeName").textContent = "أهلاً بيك يا " + myName + " 👋";
-    document.getElementById("cName").value = myName;
-    document.getElementById("cPhone").value = myPhone;
-    loadSupportChat();
+const auth = firebase.auth();
+let authReadyPromise = Promise.resolve();
+let authWarned = false;
+let ordersErrWarned = false;
+let supportErrWarned = false;
+if (auth && typeof auth.signInAnonymously === "function") { authReadyPromise = auth.signInAnonymously().catch(()=>null); }
+async function ensureAuth(){
+  if(auth && auth.currentUser) return true;
+  const u = await authReadyPromise;
+  if(u || (auth && auth.currentUser)) return true;
+  if(auth && typeof auth.signInAnonymously === "function"){
+    try{ const c = await auth.signInAnonymously(); return !!c.user; }catch(_){
+      if(!authWarned){ authWarned=true; alert("تنبيه: Anonymous Auth مش متفعل في Firebase، فعلها عشان التطبيق يشتغل"); }
+      return false;
+    }
   }
+  return true;
 }
-showRegistered();
-function registerClient(){
-  let n = document.getElementById("cName").value.trim();
-  let p = document.getElementById("cPhone").value.trim();
-  if(n.length < 2) return alert("اكتب اسمك");
-  if(p.length < 11) return alert("اكتب رقم موبايل صح");
-  myPhone = p; myName = n;
-  localStorage.setItem("wassal_client_phone", p);
-  localStorage.setItem("wassal_client_name", n);
-  db.ref("wassal_clients/"+safePhone(p)).set({phone: safePhone(p), name: n, time: Date.now()}).then(function(){
-    document.getElementById("regMsg").textContent = "تم ✅ اتسجلت، ظهرت عند المشرف دلوقتي";
-    showRegistered();
+function storageGet(k){ try{ return localStorage.getItem(k)||""; }catch(_){ return ""; } }
+function storageSet(k,v){ try{ localStorage.setItem(k,v); }catch(_){} }
+function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
+function cleanText(s, maxLen){ return String(s==null?"":s).replace(/[\u0000-\u001F\u007F]/g," ").replace(/\s+/g," ").trim().slice(0,maxLen); }
+function normalizePhone(p){ const digits=String(p||"").replace(/[^0-9+]/g,"").slice(0,15); if(digits.startsWith("+20")) return "0"+digits.slice(3); if(digits.startsWith("20")&&digits.length===12) return "0"+digits.slice(2); return digits.replace(/[^0-9]/g,""); }
+function isValidEgyptianPhone(p){ return /^01[0125][0-9]{8}$/.test(p); }
+function clampNum(v, min, max){ const n=Number(v); if(!Number.isFinite(n)) return min; return Math.min(max, Math.max(min, n)); }
+let soundOn=false; const lastStatusMap={}; const lastChatCountMap={}; let lastSupportCount=null; let supportRef=null, supportHandler=null, ordersRef=null, ordersHandler=null, boundPhone="";
+function playSound(){ if(!soundOn) return; try{ const a=new Audio("https://actions.google.com/sounds/v1/alarms/beep_short.ogg"); a.play().catch(()=>{}); }catch(_){} try{ if(navigator.vibrate) navigator.vibrate([200,100,200]); }catch(_){} }
+function showNotif(t,b){ try{ if("Notification" in window && Notification.permission==="granted" && document.hidden) new Notification(t,{body:b}); }catch(_){} }
+async function enableSound(){ soundOn=true; try{ if("Notification" in window && Notification.permission==="default") await Notification.requestPermission(); }catch(_){} playSound(); alert("تم ✅ الصوت اشتغل"); }
+let myPhone=normalizePhone(storageGet("wassal_client_phone")); let myName=cleanText(storageGet("wassal_client_name"),40);
+let activeId=null, myOrders=[]; let pickupLatLng=null, dropLatLng=null, googleLink=""; let calcKm=0, calcFee=0, calcTotal=0, appliedCoupon=null, appliedCouponDisc=0; let isSendingOrder=false; let lastOrderFingerprint="", lastOrderTime=0; let calcSeq=0, lastCalcFingerprint="", lastCalcTime=0; let orderTimes=[]; const extraBusy={};
+function renderOrders(){
+  const box=document.getElementById("myOrders"); if(!box) return;
+  if(!myOrders.length){ box.innerHTML="<div class='text-center text-slate-400 text-xs py-4'>لسه مفيش أوردرات</div>"; renderChat(); return; }
+  const sorted=[...myOrders].sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0)||String(b.id).localeCompare(String(a.id)));
+  if(activeId && !sorted.some(o=>o.id===activeId)) activeId=sorted[0].id;
+  if(!activeId) activeId=sorted[0].id;
+  box.innerHTML="";
+  sorted.forEach(o=>{
+    const d=document.createElement("div"); d.className="p-3 border rounded-xl bg-white cursor-pointer "+(o.id===activeId?"border-teal-700 ring-1 ring-teal-700":"");
+    const st=o.status==="pending"?"بانتظار مندوب":o.status==="accepted"?"تم القبول":o.status==="picked_up"?"تم الاستلام":o.status==="done"?"تم ✅":esc(o.status||"غير معروف");
+    const pickup=o.pickup||{}, dropoff=o.dropoff||{}; const info=document.createElement("div");
+    info.innerHTML="<b>"+esc(o.item)+"</b> - "+esc(st)+"<br><span class='text-xs'>من: "+esc(pickup.building)+" "+esc(pickup.street)+" "+esc(pickup.gov||"")+" إلى: "+esc(dropoff.building)+" "+esc(dropoff.street)+" "+esc(dropoff.gov||"")+" - هتدفع: "+esc(clampNum(o.total,0,10000000))+" ج</span>"; d.appendChild(info);
+    if(o.extraStatus==="waiting"){
+      const extra=document.createElement("div"); extra.className="bg-amber-50 border rounded-xl p-2 mt-2 text-xs flex items-center gap-2 flex-wrap";
+      const label=document.createElement("span"); label.textContent="المندوب طالب زيادة "+clampNum(o.deliveryExtra,0,100000)+" ج";
+      const accBtn=document.createElement("button"); accBtn.type="button"; accBtn.className="px-2 py-1 bg-emerald-600 text-white rounded-lg font-bold"; accBtn.textContent="اقبل ✅"; accBtn.disabled=!!extraBusy[o.id]; accBtn.addEventListener("click",ev=>{ ev.stopPropagation(); extraAns(o.id,"accepted"); });
+      const rejBtn=document.createElement("button"); rejBtn.type="button"; rejBtn.className="px-2 py-1 bg-red-600 text-white rounded-lg font-bold"; rejBtn.textContent="ارفض ❌"; rejBtn.disabled=!!extraBusy[o.id]; rejBtn.addEventListener("click",ev=>{ ev.stopPropagation(); extraAns(o.id,"rejected"); });
+      extra.append(label,accBtn,rejBtn); d.appendChild(extra);
+    }
+    d.addEventListener("click",()=>{ if(activeId===o.id) return; activeId=o.id; renderOrders(); }); box.appendChild(d);
   });
+  renderChat();
 }
-function updatePrice(){ if(!calcKm) return; calcFee=Math.round(calcKm*8); let price=parseFloat(document.getElementById("itemPrice").value)||0; calcTotal=price+calcFee-appliedCouponDisc; if(calcTotal<0) calcTotal=0; document.getElementById("priceBox").classList.remove("hidden"); document.getElementById("showKm").textContent=calcKm; document.getElementById("showFee").textContent=calcFee; document.getElementById("showItemPrice").textContent=price; document.getElementById("showTotal").textContent=calcTotal; if(appliedCouponDisc>0){ document.getElementById("couponRow").classList.remove("hidden"); document.getElementById("showCouponDisc").textContent=appliedCouponDisc; } }
-function applyCoupon(){ let code=document.getElementById("couponCode").value.trim().toUpperCase(); if(!code) return alert("اكتب كود الكوبون"); db.ref("wassal_coupons/"+code).once("value").then(function(s){ let c=s.val(); if(!c) return alert("الكوبون ده مش موجود ❌"); appliedCoupon=c.code; appliedCouponDisc=parseFloat(c.discount)||0; document.getElementById("couponMsg").textContent="تم ✅ خصم "+appliedCouponDisc+" ج"; updatePrice(); }); }
-async function geocodeEgypt(text){
-  let qs = [text + ", مصر", text];
-  for(let q of qs){
-    try{
-      let r = await fetch("https://photon.komoot.io/api/?q=" + encodeURIComponent(q) + "&limit=1&lang=ar");
-      let j = await r.json();
-      if(j.features && j.features.length){
-        let c = j.features[0].geometry.coordinates;
-        return [c[1], c[0]];
-      }
-    }catch(e){}
-  }
-  for(let q of qs){
-    try{
-      let r = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=eg&q=" + encodeURIComponent(q));
-      let j = await r.json();
-      if(j.length) return [parseFloat(j[0].lat), parseFloat(j[0].lon)];
-    }catch(e){}
-  }
-  return null;
+function bindOrdersListener(){
+  if(!isValidEgyptianPhone(myPhone)) return;
+  if(ordersRef && ordersHandler && boundPhone===myPhone) return;
+  if(ordersRef && ordersHandler) ordersRef.off("value", ordersHandler);
+  boundPhone=myPhone;
+  ordersRef=db.ref("wassal_orders").orderByChild("clientPhone").equalTo(myPhone);
+  ordersHandler=function(s){
+    const raw=s.val()||{}; const all=Object.entries(raw).map(([k,v])=>({...v||{},id:(v&&v.id)||k}));
+    myOrders=all.filter(o=>normalizePhone(o.clientPhone)===myPhone);
+    myOrders.forEach(o=>{ const prev=lastStatusMap[o.id]; if(prev && prev!==o.status){ playSound(); const txt=o.status==="accepted"?"المندوب قبل أوردرك ✅":o.status==="picked_up"?"المندوب استلم ✅":o.status==="done"?"تم التسليم ✅":"تحديث في أوردرك"; showNotif("تحديث أوردرك 📦",txt); } lastStatusMap[o.id]=o.status; });
+    renderOrders();
+  };
+  ordersRef.on("value", ordersHandler, function(err){ if(err && !ordersErrWarned){ ordersErrWarned=true; alert("تعذر تحميل الأوردرات - راجع الـ Rules و Anonymous Auth"); } });
 }
-function haversineKm(a,b){ let R=6371, dLat=(b[0]-a[0])*Math.PI/180, dLng=(b[1]-a[1])*Math.PI/180, x=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(a[0]*Math.PI/180)*Math.cos(b[0]*Math.PI/180)*Math.sin(dLng/2)*Math.sin(dLng/2); return 2*R*Math.asin(Math.sqrt(x)); }
-async function getRoadKm(a,b){ try{ let res=await fetch("https://router.project-osrm.org/route/v1/driving/"+a[1]+","+a[0]+";"+b[1]+","+b[0]+"?overview=false"); let d=await res.json(); if(d.routes&&d.routes.length) return Math.round((d.routes[0].distance/1000)*10)/10; }catch(e){} return Math.round(haversineKm(a,b)*1.4*10)/10; }
-async function calcFromAddresses(){
-  let ps=document.getElementById("pStreet").value.trim(), ds=document.getElementById("dStreet").value.trim(), pb=document.getElementById("pBuild").value.trim(), db2=document.getElementById("dBuild").value.trim();
-  let pGov=document.getElementById("pGov").value, dGov=document.getElementById("dGov").value;
-  if(!ps||!ds) return false;
-  if(ps.length < 3 || ds.length < 3) return false;
-  googleLink="https://www.google.com/maps/dir/?api=1&origin="+encodeURIComponent(pb+" "+ps+", "+pGov+", مصر")+"&destination="+encodeURIComponent(db2+" "+ds+", "+dGov+", مصر");
-  let pFull = pb+" "+ps+", "+pGov, dFull = db2+" "+ds+", "+dGov;
-  let pL = await geocodeEgypt(pFull), dL = await geocodeEgypt(dFull);
-  if(pL && dL){
-    pickupLatLng=pL; dropLatLng=dL;
-    calcKm=await getRoadKm(pL, dL);
-    if(calcKm<1) calcKm=1;
-    document.getElementById("mapMsg").textContent="هنبعت للمندوب لينك جوجل ماب بالاسم بالظبط";
-    updatePrice();
-    return true;
+function showRegistered(){ if(isValidEgyptianPhone(myPhone) && myName.length>=2){ document.getElementById("registerBox").classList.add("hidden"); document.getElementById("orderBox").classList.remove("hidden"); document.getElementById("welcomeBox").classList.remove("hidden"); document.getElementById("welcomeName").textContent="أهلاً بيك يا "+myName+" 👋"; document.getElementById("cName").value=myName; document.getElementById("cPhone").value=myPhone; ensureAuth().then(function(ok){ if(!ok) return; loadSupportChat(); bindOrdersListener(); }); } }
+async function registerClient(){
+  const n=cleanText(document.getElementById("cName").value,40); const p=normalizePhone(document.getElementById("cPhone").value);
+  if(n.length<2) return alert("اكتب اسمك"); if(!isValidEgyptianPhone(p)) return alert("اكتب رقم موبايل مصري صح (01xxxxxxxxx)");
+  const phoneChanged = (p !== myPhone);
+  myPhone=p; myName=n; storageSet("wassal_client_phone",p); storageSet("wassal_client_name",n);
+  if(phoneChanged){
+    if(ordersRef && ordersHandler) ordersRef.off("value", ordersHandler);
+    ordersRef=null; ordersHandler=null; boundPhone="";
+    myOrders=[]; activeId=null; for(const k in lastStatusMap) delete lastStatusMap[k]; for(const k in lastChatCountMap) delete lastChatCountMap[k]; lastSupportCount=null;
+    if(supportRef && supportHandler) supportRef.off("value", supportHandler);
+    supportRef=null; supportHandler=null;
+    renderOrders();
   }
-  calcKm=0; calcFee=0;
-  document.getElementById("priceBox").classList.add("hidden");
-  document.getElementById("mapMsg").textContent="مش لاقي العنوان، اكتب الشارع والمنطقة صح واختار المحافظة";
-  return false;
+  try{ const ok=await ensureAuth(); if(!ok) return alert("تعذر التسجيل، فعل Anonymous Auth في Firebase"); await db.ref("wassal_clients/"+p).set({phone:p,name:n,time:Date.now()}); document.getElementById("regMsg").textContent="تم ✅ اتسجلت، ظهرت عند المشرف دلوقتي"; showRegistered(); }catch(_){ alert("تعذر التسجيل، حاول تاني"); }
 }
+function updatePrice(){ const price=clampNum(document.getElementById("itemPrice").value,0,1000000); if(!calcKm){ document.getElementById("priceBox").classList.add("hidden"); return; } calcFee=Math.round(calcKm*8); const safeDisc=Math.min(Math.max(0,appliedCouponDisc),calcFee); calcTotal=Math.max(0,price+calcFee-safeDisc); document.getElementById("priceBox").classList.remove("hidden"); document.getElementById("showKm").textContent=calcKm; document.getElementById("showFee").textContent=calcFee; document.getElementById("showItemPrice").textContent=price; document.getElementById("showTotal").textContent=calcTotal; const row=document.getElementById("couponRow"); if(safeDisc>0){ row.classList.remove("hidden"); document.getElementById("showCouponDisc").textContent=safeDisc; } else { row.classList.add("hidden"); } }
+function clearCoupon(msg){ appliedCoupon=null; appliedCouponDisc=0; document.getElementById("couponMsg").textContent=msg||""; updatePrice(); }
+async function fetchCoupon(code){
+  const s=await db.ref("wassal_coupons/"+code).once("value"); const c=s.val();
+  if(!c || c.active===false) return {ok:false, reason:"الكوبون ده مش موجود أو غير مفعل ❌"};
+  if(c.expiresAt && Date.now()>Number(c.expiresAt)) return {ok:false, reason:"الكوبون ده منتهي الصلاحية ❌"};
+  return {ok:true, discount:clampNum(c.discount,0,100000)};
+}
+async function applyCoupon(){ const rawCode=document.getElementById("couponCode").value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g,""); if(!rawCode){ clearCoupon(""); return alert("اكتب كود الكوبون"); } try{ const ok=await ensureAuth(); if(!ok) return alert("تعذر التحقق من الكوبون"); const r=await fetchCoupon(rawCode); if(!r.ok){ clearCoupon(""); return alert(r.reason); } appliedCoupon=rawCode; appliedCouponDisc=r.discount; document.getElementById("couponMsg").textContent="تم ✅ خصم "+appliedCouponDisc+" ج"; updatePrice(); }catch(_){ alert("تعذر التحقق من الكوبون"); } }
+function haversineKm(a,b){ const R=6371,dLat=(b[0]-a[0])*Math.PI/180,dLng=(b[1]-a[1])*Math.PI/180; const x=Math.sin(dLat/2)**2+Math.cos(a[0]*Math.PI/180)*Math.cos(b[0]*Math.PI/180)*Math.sin(dLng/2)**2; return 2*R*Math.asin(Math.sqrt(x)); }
+async function fetchJsonTimeout(url, opts={}, ms=2500){ const ctrl=new AbortController(),t=setTimeout(()=>ctrl.abort(),ms); try{ const r=await fetch(url,{...opts,signal:ctrl.signal}); if(!r.ok) return null; return await r.json(); }catch(_){ return null; }finally{ clearTimeout(t); } }
+async function tryValhalla(a,b){ const j=await fetchJsonTimeout("https://valhalla1.openstreetmap.de/route",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({locations:[{lat:a[0],lon:a[1]},{lat:b[0],lon:b[1]}],costing:"auto",units:"kilometers"})}); const dist=j?.trip?.summary?.length; return typeof dist==="number"&&dist>0?Math.round(dist*10)/10:null; }
+async function tryOSRM(a,b){ const j=await fetchJsonTimeout(`https://router.project-osrm.org/route/v1/driving/${a[1]},${a[0]};${b[1]},${b[0]}?overview=false`); const m=j?.routes?.[0]?.distance; return typeof m==="number"&&m>0?Math.round((m/1000)*10)/10:null; }
+async function getRoadKmAll(a,b){ return (await tryValhalla(a,b))??(await tryOSRM(a,b))??Math.round(haversineKm(a,b)*1.4*10)/10; }
+async function tryPhoton(q){ const j=await fetchJsonTimeout("https://photon.komoot.io/api/?q="+encodeURIComponent(q)+"&limit=1&lang=ar&bbox=25,22,35,31.5"); const c=j?.features?.[0]?.geometry?.coordinates; if(!Array.isArray(c)||c.length<2) return null; const lat=Number(c[1]),lng=Number(c[0]); return Number.isFinite(lat)&&Number.isFinite(lng)?[lat,lng]:null; }
+async function tryNominatim(q,lang){ const j=await fetchJsonTimeout("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=eg&accept-language="+lang+"&q="+encodeURIComponent(q)); const row=j?.[0]; if(!row) return null; const lat=Number(row.lat),lng=Number(row.lon); return Number.isFinite(lat)&&Number.isFinite(lng)?[lat,lng]:null; }
+async function tryEsri(q){ const j=await fetchJsonTimeout("https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?f=json&SingleLine="+encodeURIComponent(q)+"&maxLocations=1&outFields=*"); const loc=j?.candidates?.[0]?.location; if(!loc) return null; const lat=Number(loc.y),lng=Number(loc.x); return Number.isFinite(lat)&&Number.isFinite(lng)?[lat,lng]:null; }
+async function geocodeAllFree(text,gov){ const queries=[text+" "+gov+" Egypt",text+" "+gov,text]; for(const q of queries){ const r=(await tryPhoton(q))||(await tryNominatim(q,"ar"))||(await tryEsri(q))||(await tryNominatim(q,"en")); if(r) return r; } return null; }
+async function calcFromAddresses(force){ const ps=cleanText(document.getElementById("pStreet").value,100),ds=cleanText(document.getElementById("dStreet").value,100),pb=cleanText(document.getElementById("pBuild").value,80),db2=cleanText(document.getElementById("dBuild").value,80),pGov=document.getElementById("pGov").value,dGov=document.getElementById("dGov").value; if(ps.length<2||ds.length<2) return false; const fp=pb+" "+ps+" "+pGov+"|"+db2+" "+ds+" "+dGov; if(!force&&fp===lastCalcFingerprint&&calcKm&&(Date.now()-lastCalcTime)<30000){ updatePrice(); return true; } const seq=++calcSeq; const link="https://www.google.com/maps/dir/?api=1&origin="+encodeURIComponent(pb+" "+ps+", "+pGov+", مصر")+"&destination="+encodeURIComponent(db2+" "+ds+", "+dGov+", مصر"); const pL=await geocodeAllFree((pb+" "+ps).trim(),pGov); const dL=await geocodeAllFree((db2+" "+ds).trim(),dGov); if(seq!==calcSeq) return false; if(pL&&dL){ pickupLatLng=pL; dropLatLng=dL; googleLink=link; const km=Math.max(1,await getRoadKmAll(pL,dL)); if(seq!==calcSeq) return false; calcKm=km; lastCalcFingerprint=fp; lastCalcTime=Date.now(); document.getElementById("mapMsg").textContent="هنبعت للمندوب لينك جوجل ماب بالاسم بالظبط"; updatePrice(); return true; } calcKm=0; calcFee=0; pickupLatLng=null; dropLatLng=null; googleLink=""; lastCalcFingerprint=""; document.getElementById("priceBox").classList.add("hidden"); document.getElementById("mapMsg").textContent="مش لاقي العنوان، اكتب الشارع والمنطقة أوضح"; return false; }
 let calcTimer=null;
-["pBuild","pStreet","dBuild","dStreet","pGov","dGov","itemPrice"].forEach(function(id){ document.getElementById(id).addEventListener("input", function(){ clearTimeout(calcTimer); calcTimer=setTimeout(function(){ calcFromAddresses(); },1000); if(id==="itemPrice") updatePrice(); }); });
-["pGov","dGov"].forEach(function(id){ document.getElementById(id).addEventListener("change", function(){ clearTimeout(calcTimer); calcTimer=setTimeout(function(){ calcFromAddresses(); },300); }); });
-function clearOrderForm(){
-  document.getElementById("item").value="";
-  document.getElementById("itemPrice").value="";
-  document.getElementById("pBuild").value="";
-  document.getElementById("pStreet").value="";
-  document.getElementById("dBuild").value="";
-  document.getElementById("dStreet").value="";
-  document.getElementById("pGov").value="القاهرة";
-  document.getElementById("dGov").value="القاهرة";
-  document.getElementById("couponCode").value="";
-  document.getElementById("priceBox").classList.add("hidden");
-  document.getElementById("couponMsg").textContent="";
-  calcKm=0; calcFee=0; calcTotal=0; appliedCoupon=null; appliedCouponDisc=0; pickupLatLng=null; dropLatLng=null; googleLink="";
-}
-document.getElementById("orderBtn").addEventListener("click", async function(){
-  if(isSendingOrder) return;
-  if(!myPhone) return alert("سجل الأول");
-  let item=document.getElementById("item").value.trim();
-  let price=parseFloat(document.getElementById("itemPrice").value)||0;
-  let pb=document.getElementById("pBuild").value.trim(), ps=document.getElementById("pStreet").value.trim(), dbld=document.getElementById("dBuild").value.trim(), ds=document.getElementById("dStreet").value.trim();
-  let pGov=document.getElementById("pGov").value, dGov=document.getElementById("dGov").value;
-  if(!item) return alert("اكتب عايز توصل إيه");
-  if(!pb||!ps||!dbld||!ds) return alert("اكتب العنوان كامل");
-  let fingerprint = item+"|"+price+"|"+pb+" "+ps+" "+pGov+"|"+dbld+" "+ds+" "+dGov;
-  if(fingerprint===lastOrderFingerprint && (Date.now()-lastOrderTime)<60000){
-    alert("الأوردر ده اتبعت خلاص، اكتب أوردر جديد");
-    return;
-  }
-  isSendingOrder = true;
-  let btn = document.getElementById("orderBtn");
-  btn.disabled = true;
-  btn.textContent = "بيتبعت... ⏳";
-  btn.classList.add("opacity-50");
+["pBuild","pStreet","dBuild","dStreet","pGov","dGov","itemPrice"].forEach(id=>{ const el=document.getElementById(id); const ev=id==="pGov"||id==="dGov"?"change":"input"; el.addEventListener(ev,()=>{ clearTimeout(calcTimer); calcTimer=setTimeout(()=>{ calcFromAddresses(false); },800); if(id==="itemPrice") updatePrice(); }); });
+document.getElementById("couponCode").addEventListener("input",()=>{ const cur=document.getElementById("couponCode").value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g,""); if(appliedCoupon && cur!==appliedCoupon) clearCoupon(""); });
+function clearOrderForm(){ ["item","itemPrice","pBuild","pStreet","dBuild","dStreet","couponCode"].forEach(id=>document.getElementById(id).value=""); document.getElementById("pGov").value="القاهرة"; document.getElementById("dGov").value="القاهرة"; document.getElementById("priceBox").classList.add("hidden"); document.getElementById("couponMsg").textContent=""; document.getElementById("mapMsg").textContent="اكتب العنوان واختار المحافظة، والسعر هيتحسب لوحده"; calcKm=0; calcFee=0; calcTotal=0; appliedCoupon=null; appliedCouponDisc=0; pickupLatLng=null; dropLatLng=null; googleLink=""; lastCalcFingerprint=""; }
+document.getElementById("orderBtn").addEventListener("click", async ()=>{
+  if(isSendingOrder) return; if(!isValidEgyptianPhone(myPhone)) return alert("سجل الأول");
+  const now=Date.now(); orderTimes=orderTimes.filter(t=>now-t<60000); if(orderTimes.length>=5) return alert("بعت أوردرات كتير، استنى دقيقة");
+  const item=cleanText(document.getElementById("item").value,80); const price=clampNum(document.getElementById("itemPrice").value,0,1000000);
+  const pb=cleanText(document.getElementById("pBuild").value,80),ps=cleanText(document.getElementById("pStreet").value,100),dbld=cleanText(document.getElementById("dBuild").value,80),ds=cleanText(document.getElementById("dStreet").value,100);
+  const pGov=document.getElementById("pGov").value,dGov=document.getElementById("dGov").value;
+  if(!item) return alert("اكتب عايز توصل إيه"); if(!pb||!ps||!dbld||!ds) return alert("اكتب العنوان كامل");
+  if(pb===dbld && ps===ds && pGov===dGov) return alert("عنوان الاستلام والتسليم زي بعض، غير واحد فيهم");
+  const fingerprint=`${item}|${price}|${pb} ${ps} ${pGov}|${dbld} ${ds} ${dGov}|${appliedCoupon||""}`;
+  if(fingerprint===lastOrderFingerprint&&(Date.now()-lastOrderTime)<60000){ return alert("الأوردر ده اتبعت خلاص، اكتب أوردر جديد"); }
+  isSendingOrder=true; const btn=document.getElementById("orderBtn"); btn.disabled=true; btn.textContent="بيتبعت... ⏳"; btn.classList.add("opacity-50");
   try{
-    let ok = await calcFromAddresses(); updatePrice();
-    if(!ok || !calcKm){ alert("مش لاقي العنوان، اكتب الشارع والمنطقة صح واختار المحافظة"); isSendingOrder=false; btn.disabled=false; btn.textContent="اطلب دلوقتي ✅"; btn.classList.remove("opacity-50"); return; }
-    let km=calcKm, fee=calcFee||Math.round(km*8), total=price+fee-appliedCouponDisc; if(total<0) total=0;
-    let id="ord_"+Date.now()+"_"+Math.floor(Math.random()*1000);
-    await db.ref("wassal_orders/"+id).set({id:id, clientPhone:myPhone, clientName:myName, item:item, itemPrice:price, pickup:{place:"", street:ps, building:pb, gov:pGov, address:pb+" "+ps+", "+pGov, lat:pickupLatLng?pickupLatLng[0]:null, lng:pickupLatLng?pickupLatLng[1]:null}, dropoff:{place:"", street:ds, building:dbld, gov:dGov, address:dbld+" "+ds+", "+dGov, lat:dropLatLng?dropLatLng[0]:null, lng:dropLatLng?dropLatLng[1]:null}, distanceKm:km, deliveryFee:fee, originalDeliveryFee:fee, total:total, couponCode:appliedCoupon||"", couponDiscount:appliedCouponDisc||0, googleMapsLink:googleLink, status:"pending", messages:{}, time:new Date().toLocaleString("ar-EG")});
-    document.getElementById("orderMsg").textContent="تم ✅ أوردرك اتبعت - هتدفع "+total+" ج";
-    activeId=id;
-    lastOrderFingerprint=fingerprint;
-    lastOrderTime=Date.now();
-    clearOrderForm();
-  } catch(e){
-    alert("حصل مشكلة، جرب تاني");
-  }
-  isSendingOrder=false;
-  btn.disabled=false;
-  btn.textContent="اطلب دلوقتي ✅";
-  btn.classList.remove("opacity-50");
+    const okAuth=await ensureAuth(); if(!okAuth){ alert("تعذر التسجيل، فعل Anonymous Auth في Firebase"); return; }
+    let safeDisc=0;
+    if(appliedCoupon){
+      const r=await fetchCoupon(appliedCoupon);
+      if(!r.ok){ clearCoupon(""); alert(r.reason); return; }
+      appliedCouponDisc=r.discount; safeDisc=Math.min(Math.max(0,r.discount),100000);
+    }
+    const ok=await calcFromAddresses(false); updatePrice();
+    if(!ok||!calcKm){ alert("مش لاقي العنوان، اكتب الشارع والمنطقة أوضح"); return; }
+    const km=calcKm,fee=Math.round(km*8); safeDisc=Math.min(safeDisc,fee); const total=Math.max(0,price+fee-safeDisc);
+    const newRef=db.ref("wassal_orders").push(); const id=newRef.key;
+    await newRef.set({id,clientPhone:myPhone,clientName:myName,item,itemPrice:price,pickup:{place:"",street:ps,building:pb,gov:pGov,address:`${pb} ${ps}, ${pGov}`,lat:pickupLatLng?.[0]??null,lng:pickupLatLng?.[1]??null},dropoff:{place:"",street:ds,building:dbld,gov:dGov,address:`${dbld} ${ds}, ${dGov}`,lat:dropLatLng?.[0]??null,lng:dropLatLng?.[1]??null},distanceKm:km,deliveryFee:fee,originalDeliveryFee:fee,total,couponCode:appliedCoupon||"",couponDiscount:safeDisc,googleMapsLink:googleLink,status:"pending",createdAt:Date.now(),time:new Date().toLocaleString("ar-EG")});
+    document.getElementById("orderMsg").textContent="تم ✅ أوردرك اتبعت - هتدفع "+total+" ج"; activeId=id; lastOrderFingerprint=fingerprint; lastOrderTime=Date.now(); orderTimes.push(Date.now()); clearOrderForm();
+  }catch(_){ alert("حصل مشكلة، جرب تاني"); }finally{ isSendingOrder=false; btn.disabled=false; btn.textContent="اطلب دلوقتي ✅"; btn.classList.remove("opacity-50"); }
 });
-db.ref("wassal_orders").on("value", function(s){ let all=Object.values(s.val()||{}); myOrders=all.filter(function(o){ return o.clientPhone===myPhone; }); myOrders.forEach(function(o){ if(lastStatusMap[o.id]&&lastStatusMap[o.id]!==o.status){ playSound(); let txt=o.status==="accepted"?"المندوب قبل أوردرك ✅":o.status==="picked_up"?"المندوب استلم ✅":o.status==="done"?"تم التسليم ✅":"تحديث في أوردرك"; showNotif("تحديث أوردرك 📦", txt); } lastStatusMap[o.id]=o.status; }); let box=document.getElementById("myOrders"); if(!myOrders.length){ box.innerHTML="<div class='text-center text-slate-400 text-xs py-4'>لسه مفيش أوردرات</div>"; return; } box.innerHTML=""; myOrders.reverse().forEach(function(o){ let d=document.createElement("div"); d.className="p-3 border rounded-xl bg-white"; let st=o.status==="pending"?"بانتظار مندوب":o.status==="accepted"?"تم القبول":o.status==="picked_up"?"تم الاستلام":"تم ✅"; let extra=""; if(o.extraStatus==="waiting"){ extra="<div class='bg-amber-50 border rounded-xl p-2 mt-2 text-xs'>المندوب طالب زيادة "+o.deliveryExtra+" ج - <button onclick=\"extraAns('"+o.id+"','accepted')\" class='px-2 py-1 bg-emerald-600 text-white rounded-lg font-bold'>اقبل ✅</button> <button onclick=\"extraAns('"+o.id+"','rejected')\" class='px-2 py-1 bg-red-600 text-white rounded-lg font-bold'>ارفض ❌</button></div>"; } d.innerHTML="<b>"+esc(o.item)+"</b> - "+esc(st)+"<br><span class='text-xs'>من: "+esc(o.pickup.building)+" "+esc(o.pickup.street)+" "+esc(o.pickup.gov||"")+" إلى: "+esc(o.dropoff.building)+" "+esc(o.dropoff.street)+" "+esc(o.dropoff.gov||"")+" - هتدفع: "+o.total+" ج</span>"+extra; d.onclick=function(){ activeId=o.id; renderChat(); }; box.appendChild(d); }); if(activeId) renderChat(); });
-function extraAns(id, ans){ let o=myOrders.find(function(x){ return x.id===id; }); if(!o) return; if(ans==="accepted"){ db.ref("wassal_orders/"+id).update({extraStatus:"accepted"}); } else { let orig=o.originalDeliveryFee||o.deliveryFee; db.ref("wassal_orders/"+id).update({deliveryFee:orig, total:o.itemPrice+orig, extraStatus:"rejected", settlement:{ratePerKm:8, debtRate:0.2, debtAmount:Math.round(orig*0.2), courierNet:Math.round(orig*0.8)}}); } }
-function renderChat(){ let o=myOrders.find(function(x){ return x.id===activeId; }); if(!o) return; let c=document.getElementById("chat"); c.innerHTML=""; let msgs=o.messages?Object.values(o.messages):[]; if(lastChatMsgCount>0&&msgs.length>lastChatMsgCount){ playSound(); showNotif("رسالة من المندوب","افتح التطبيق"); } lastChatMsgCount=msgs.length; msgs.forEach(function(m){ c.innerHTML+="<div class='mb-1 "+(m.sender==="client"?"text-left":"text-right")+"'><span class='inline-block px-2 py-1 rounded-xl "+(m.sender==="client"?"bg-teal-700 text-white":"bg-white border")+"'>"+esc(m.text)+"</span></div>"; }); c.scrollTop=c.scrollHeight; }
-document.getElementById("chatBtn").addEventListener("click", function(){ if(!activeId) return alert("اطلب الأول"); let t=document.getElementById("chatIn").value.trim(); if(!t) return; db.ref("wassal_orders/"+activeId+"/messages").push({sender:"client", text:t}); document.getElementById("chatIn").value=""; });
-function showMyPoints(){ if(!myPhone) return alert("سجل الأول"); db.ref("wassal_loyalty/"+safePhone(myPhone)).once("value").then(function(s){ alert("نقطك: "+((s.val()&&s.val().points)||0)); }); }
-function checkMyVIP(){ if(!myPhone) return alert("سجل الأول"); db.ref("wassal_vip/"+safePhone(myPhone)).once("value").then(function(s){ alert(s.val()?"انت VIP 👑":"لسه مش VIP"); }); }
-function addComplaintClient(){ if(!myPhone) return alert("سجل الأول"); let txt=prompt("اكتب شكوتك"); if(!txt) return; db.ref("wassal_complaints").push({phone:safePhone(myPhone), text:txt.slice(0,500), time:Date.now(), status:"جديد", from:"client"}); alert("تم ✅ شكوتك اتبعتت"); }
-function showAppInfoClient(){ alert("وصل أي حاجة - عميل\nاسمك: "+myName+"\nرقمك: "+myPhone+"\nأوردراتك: "+myOrders.length+"\nالشغل حر 24 ساعة ✅"); }
+async function extraAns(id,ans){
+  const o=myOrders.find(x=>x.id===id); if(!o) return;
+  if(extraBusy[id]) return; if(o.extraStatus!=="waiting") return;
+  extraBusy[id]=true; renderOrders();
+  try{
+    const ok=await ensureAuth(); if(!ok) return alert("تعذر تحديث الرد");
+    const orig=clampNum(o.originalDeliveryFee??o.deliveryFee??0,0,100000);
+    const currentFee=clampNum(o.deliveryFee??orig,0,100000);
+    const disc=clampNum(o.couponDiscount,0,100000);
+    const itemP=clampNum(o.itemPrice,0,1000000);
+    if(ans==="accepted"){
+      const extra=clampNum(o.deliveryExtra,0,100000);
+      const newFee=currentFee+extra;
+      const newTotal=Math.max(0,itemP+newFee-disc);
+      await db.ref("wassal_orders/"+id).update({deliveryFee:newFee,total:newTotal,extraStatus:"accepted",deliveryExtra:null,settlement:null});
+    } else {
+      const newTotal=Math.max(0,itemP+currentFee-disc);
+      await db.ref("wassal_orders/"+id).update({deliveryFee:currentFee,total:newTotal,extraStatus:"rejected",deliveryExtra:null,settlement:null});
+    }
+  }catch(_){ alert("تعذر تحديث الرد"); }finally{ delete extraBusy[id]; renderOrders(); }
+}
+function renderChat(){ const c=document.getElementById("chat"); if(!c) return; const o=myOrders.find(x=>x.id===activeId); if(!o){ c.innerHTML="اطلب الأول"; return; } c.innerHTML=""; const msgs=(o.messages?Object.values(o.messages):[]).sort((a,b)=>Number(a?.time||0)-Number(b?.time||0)); const prevCount=lastChatCountMap[activeId]??msgs.length; if(msgs.length>prevCount){ playSound(); showNotif("رسالة من المندوب","افتح التطبيق"); } lastChatCountMap[activeId]=msgs.length; msgs.forEach(m=>{ const row=document.createElement("div"); row.className="mb-1 "+(m.sender==="client"?"text-left":"text-right"); const bubble=document.createElement("span"); bubble.className="inline-block px-2 py-1 rounded-xl "+(m.sender==="client"?"bg-teal-700 text-white":"bg-white border"); bubble.textContent=cleanText(m.text,500); row.appendChild(bubble); c.appendChild(row); }); c.scrollTop=c.scrollHeight; }
+document.getElementById("chatBtn").addEventListener("click", async ()=>{ if(!activeId) return alert("اطلب الأول"); const inp=document.getElementById("chatIn"); const t=cleanText(inp.value,500); if(!t) return; try{ const ok=await ensureAuth(); if(!ok) return alert("تعذر إرسال الرسالة"); await db.ref("wassal_orders/"+activeId+"/messages").push({sender:"client",text:t,time:Date.now()}); inp.value=""; }catch(_){ alert("تعذر إرسال الرسالة"); } });
+async function showMyPoints(){ if(!isValidEgyptianPhone(myPhone)) return alert("سجل الأول"); try{ const ok=await ensureAuth(); if(!ok) return alert("تعذر عرض النقاط"); const s=await db.ref("wassal_loyalty/"+myPhone).once("value"); alert("نقطك: "+clampNum(s.val()?.points,0,10000000)); }catch(_){ alert("تعذر عرض النقاط"); } }
+async function checkMyVIP(){ if(!isValidEgyptianPhone(myPhone)) return alert("سجل الأول"); try{ const ok=await ensureAuth(); if(!ok) return alert("تعذر التحقق من VIP"); const s=await db.ref("wassal_vip/"+myPhone).once("value"); alert(s.val()?"انت VIP 👑":"لسه مش VIP"); }catch(_){ alert("تعذر التحقق من VIP"); } }
+async function addComplaintClient(){ if(!isValidEgyptianPhone(myPhone)) return alert("سجل الأول"); const txt=cleanText(prompt("اكتب شكوتك"),500); if(!txt) return; try{ const ok=await ensureAuth(); if(!ok) return alert("تعذر إرسال الشكوى"); await db.ref("wassal_complaints").push({phone:myPhone,text:txt,time:Date.now(),status:"جديد",from:"client"}); alert("تم ✅ شكوتك اتبعتت"); }catch(_){ alert("تعذر إرسال الشكوى"); } }
+function showAppInfoClient(){ alert(`وصل أي حاجة - عميل\nاسمك: ${myName}\nرقمك: ${myPhone}\nأوردراتك: ${myOrders.length}\nالشغل حر 24 ساعة ✅`); }
 function refreshAllClient(){ location.reload(); }
-function sendSupportMsg(){ if(!myPhone) return alert("سجل الأول"); let t=document.getElementById("supportIn").value.trim(); if(!t) return; db.ref("wassal_support/"+safePhone(myPhone)+"/messages").push({sender:"client", text:t, name:myName, time:Date.now()}); document.getElementById("supportIn").value=""; alert("تم ✅ رسالتك وصلت للدعم"); }
-function loadSupportChat(){ if(!myPhone) return; db.ref("wassal_support/"+safePhone(myPhone)+"/messages").on("value", function(s){ let c=document.getElementById("supportChat"); if(!c) return; c.innerHTML=""; Object.values(s.val()||{}).forEach(function(m){ c.innerHTML+="<div class='mb-1 "+(m.sender==="client"?"text-left":"text-right")+"'><span class='inline-block px-2 py-1 rounded-xl "+(m.sender==="client"?"bg-teal-700 text-white":"bg-white border")+"'>"+esc(m.text)+"</span></div>"; }); c.scrollTop=c.scrollHeight; }); }
-let deferredPrompt=null; let installBtn=document.getElementById("installBtn");
-window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); deferredPrompt=e; });
-if(installBtn) installBtn.addEventListener("click", function(){ if(deferredPrompt){ deferredPrompt.prompt(); } else { alert("دوس 3 نقط فوق، وبعدها إضافة إلى الشاشة الرئيسية / تثبيت التطبيق"); } });
+async function sendSupportMsg(){ if(!isValidEgyptianPhone(myPhone)) return alert("سجل الأول"); const inp=document.getElementById("supportIn"); const t=cleanText(inp.value,500); if(!t) return; try{ const ok=await ensureAuth(); if(!ok) return alert("تعذر إرسال الرسالة"); await db.ref("wassal_support/"+myPhone+"/messages").push({sender:"client",text:t,name:myName,time:Date.now()}); inp.value=""; alert("تم ✅ رسالتك وصلت للدعم"); }catch(_){ alert("تعذر إرسال الرسالة"); } }
+function loadSupportChat(){
+  if(!isValidEgyptianPhone(myPhone)) return;
+  if(supportRef&&supportHandler) supportRef.off("value",supportHandler);
+  supportRef=db.ref("wassal_support/"+myPhone+"/messages");
+  supportHandler=function(s){
+    const c=document.getElementById("supportChat"); if(!c) return;
+    const msgs=Object.values(s.val()||{}).sort((a,b)=>Number(a?.time||0)-Number(b?.time||0));
+    if(lastSupportCount!==null&&msgs.length>lastSupportCount){
+      const last=msgs[msgs.length-1];
+      if(last&&last.sender!=="client"){ playSound(); showNotif("رد من الدعم 💬",cleanText(last.text,100)); }
+    }
+    lastSupportCount=msgs.length;
+    c.innerHTML="";
+    msgs.forEach(m=>{
+      const row=document.createElement("div"); row.className="mb-1 "+(m.sender==="client"?"text-left":"text-right");
+      const bubble=document.createElement("span"); bubble.className="inline-block px-2 py-1 rounded-xl "+(m.sender==="client"?"bg-teal-700 text-white":"bg-white border");
+      bubble.textContent=cleanText(m.text,500); row.appendChild(bubble); c.appendChild(row);
+    });
+    c.scrollTop=c.scrollHeight;
+  };
+  supportRef.on("value",supportHandler, function(err){ if(err && !supportErrWarned){ supportErrWarned=true; alert("تعذر تحميل الدعم - راجع الـ Rules"); } });
+}
+document.getElementById("soundBtn").addEventListener("click",enableSound); document.getElementById("registerBtn").addEventListener("click",registerClient); document.getElementById("couponBtn").addEventListener("click",applyCoupon); document.getElementById("supportBtn").addEventListener("click",sendSupportMsg); document.getElementById("pointsBtn").addEventListener("click",showMyPoints); document.getElementById("vipBtn").addEventListener("click",checkMyVIP); document.getElementById("complaintBtn").addEventListener("click",addComplaintClient); document.getElementById("infoBtn").addEventListener("click",showAppInfoClient); document.getElementById("refreshBtn").addEventListener("click",refreshAllClient);
+let deferredPrompt=null; const installBtn=document.getElementById("installBtn"); window.addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); deferredPrompt=e; }); installBtn.addEventListener("click",async()=>{ if(deferredPrompt){ deferredPrompt.prompt(); deferredPrompt=null; } else { alert("دوس 3 نقط فوق، وبعدها إضافة إلى الشاشة الرئيسية / تثبيت التطبيق"); } });
+showRegistered();
 </script>
 </body>
 </html>
