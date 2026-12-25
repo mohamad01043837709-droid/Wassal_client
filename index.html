@@ -268,4 +268,132 @@ document.getElementById('btnOrder').onclick = async () => {
       createdAt: Date.now()
     });
     toast('تم إرسال الطلب ✅');
-    ['pReg','
+    ['pReg','    ['pReg','pStr','pGov','dReg','dStr','dGov','inItems','inPrice','inNote'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('feeBox').classList.add('hidden');
+    document.getElementById('btnOrder').disabled = true;
+    calcFee = null;
+    document.querySelector('.nav button[data-tab="Orders"]').click();
+  } catch(e){ toast('فشل الإرسال'); }
+  btn.disabled = false; btn.textContent = '🚀 إرسال الطلب';
+};
+
+// Login
+document.getElementById('btnLogin').onclick = async () => {
+  const name = document.getElementById('inName').value.trim();
+  const phone = document.getElementById('inPhone').value.trim();
+  if(!name) return toast('اكتب اسمك');
+  if(!/^01\d{9}$/.test(phone)) return toast('رقم موبايل مش صحيح');
+  const btn = document.getElementById('btnLogin');
+  btn.disabled = true; btn.textContent = 'جاري الدخول...';
+  try {
+    await update(ref(db, 'customers/' + phone), {name, phone, updatedAt: Date.now()});
+    localStorage.setItem('wasal_customer', JSON.stringify({name, phone}));
+    me = {name, phone};
+    startApp();
+  } catch(e){ toast('خطأ في الدخول'); }
+  btn.disabled = false; btn.textContent = 'دخول';
+};
+
+// Init
+(async () => {
+  await new Promise(r => setTimeout(r, 900));
+  document.getElementById('loader').classList.add('hidden');
+  const saved = localStorage.getItem('wasal_customer');
+  if(saved){ me = JSON.parse(saved); startApp(); }
+  else document.getElementById('login').classList.remove('hidden');
+})();
+
+function startApp(){
+  document.getElementById('login').classList.add('hidden');
+  document.getElementById('main').classList.remove('hidden');
+  document.getElementById('nav').classList.remove('hidden');
+  document.getElementById('hi').textContent = 'أهلاً ' + me.name;
+  document.getElementById('accName').textContent = me.name;
+  document.getElementById('accPhone').textContent = me.phone;
+  loadMyOrders();
+  watchNotifications();
+}
+
+document.querySelectorAll('.nav button').forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll('.nav button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    ['Home','Orders','Account'].forEach(t => document.getElementById('tab' + t).classList.toggle('hidden', t !== b.dataset.tab));
+  };
+});
+
+const statusNames = {pending:'قيد الانتظار', accepted:'مقبول', picked:'في الطريق', delivered:'تم التسليم', cancelled:'ملغي'};
+
+function loadMyOrders(){
+  if(unsubOrders) unsubOrders();
+  unsubOrders = onValue(ref(db, 'orders'), snap => {
+    const list = document.getElementById('ordersList');
+    list.innerHTML = '';
+    const orders = [];
+    snap.forEach(c => {
+      const o = {id: c.key, ...c.val()};
+      if(o.customer?.phone === me.phone) orders.push(o);
+    });
+    if(!orders.length){ list.innerHTML = '<div class="card center muted">لا توجد طلبات بعد</div>'; return; }
+    orders.sort((a,b) => b.createdAt - a.createdAt);
+    orders.forEach(o => list.appendChild(renderOrder(o)));
+  });
+}
+
+function renderOrder(o){
+  const d = document.createElement('div');
+  d.className = 'order';
+  d.innerHTML = `
+    <div class="top"><span class="id">${o.id}</span><span class="badge b-${o.status}">${statusNames[o.status] || o.status}</span></div>
+    <div style="font-size:14px;margin-bottom:6px"><b>من:</b> ${o.pickup.region}, ${o.pickup.street}</div>
+    <div style="font-size:14px;margin-bottom:6px"><b>إلى:</b> ${o.delivery.region}, ${o.delivery.street}</div>
+    <div style="font-size:13px;color:var(--mut);margin-bottom:8px">${o.items}</div>
+    <div class="sum"><span>الطلب</span><span>${o.orderPrice} ج</span></div>
+    <div class="sum"><span>التوصيل (${o.distanceKm} كم)</span><span>${o.deliveryFee} ج</span></div>
+    <div class="sum"><span>الإجمالي</span><span>${o.total} ج</span></div>
+    ${o.driverName ? `<div class="muted mt">المندوب: ${o.driverName} — ${o.driverPhone}</div>` : ''}
+    ${o.status === 'pending' ? `<button class="danger mt" data-cancel="${o.id}">إلغاء الطلب</button>` : ''}
+  `;
+  const cb = d.querySelector('[data-cancel]');
+  if(cb) cb.onclick = async () => {
+    if(!confirm('متأكد من إلغاء الطلب؟')) return;
+    await update(ref(db, 'orders/' + o.id), {status: 'cancelled', cancelledAt: Date.now()});
+    toast('تم إلغاء الطلب');
+  };
+  return d;
+}
+
+function watchNotifications(){
+  let first = true;
+  onValue(ref(db, 'orders'), snap => {
+    snap.forEach(c => {
+      const o = c.val();
+      if(o.customer?.phone !== me.phone) return;
+      const prev = orderStatuses[c.key];
+      orderStatuses[c.key] = o.status;
+      if(first) return;
+      if(prev && prev !== o.status){
+        if(o.status === 'accepted'){ beep(); toast('تم قبول طلبك ✅'); }
+        else if(o.status === 'picked'){ beep(); toast('المندوب في الطريق 🚗'); }
+        else if(o.status === 'delivered'){ beep(); toast('تم التسليم 🎉'); }
+        else if(o.status === 'cancelled'){ beep(); toast('تم إلغاء الطلب'); }
+      }
+    });
+    first = false;
+  });
+}
+
+document.getElementById('btnSound').onclick = () => {
+  soundOn = !soundOn;
+  document.getElementById('btnSound').textContent = soundOn ? '🔔' : '🔕';
+  toast(soundOn ? 'الصوت مفعل' : 'الصوت مغلق');
+};
+
+document.getElementById('btnLogout').onclick = () => {
+  if(!confirm('خروج من الحساب؟')) return;
+  localStorage.removeItem('wasal_customer');
+  location.reload();
+};
+</script>
+</body>
+</html>
