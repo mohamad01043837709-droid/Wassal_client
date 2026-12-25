@@ -1,99 +1,271 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090f1d"><meta name="description" content="وصل أي حاجة - العميل"><style>
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070a12">
+<title>وصل — اطلب توصيلك</title>
+<style>
+:root{--bg:#070a12;--card:#111a2e;--card2:#182338;--bd:#243049;--tx:#e8ecf5;--mut:#8a95b0;--gold:#f5b942;--gold2:#e8a320;--ok:#10b981;--err:#ef4444}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;overflow-x:hidden}
+.hidden{display:none!important}
+#loader{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:24px;z-index:9999}
+.logo{font-size:56px;font-weight:900;background:linear-gradient(90deg,#f5b942 0%,#fff5d0 50%,#f5b942 100%);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sh 2s linear infinite}
+@keyframes sh{0%{background-position:200% center}100%{background-position:-200% center}}
+.bar{width:180px;height:4px;background:#182338;border-radius:2px;overflow:hidden}
+.fill{height:100%;width:40%;background:linear-gradient(90deg,var(--gold),var(--gold2));animation:ld 1.2s ease-in-out infinite}
+@keyframes ld{0%{transform:translateX(-100%)}100%{transform:translateX(350%)}}
+.screen{padding:18px;max-width:520px;margin:0 auto;padding-bottom:110px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:18px;margin-bottom:14px}
+h1,h2{margin:0 0 12px;font-weight:800}
+h1{font-size:23px}h2{font-size:16px}
+label{display:block;font-size:13px;color:var(--mut);margin-bottom:6px;font-weight:600}
+input,textarea,select{width:100%;background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:12px 14px;color:var(--tx);font-size:15px;font-family:inherit;outline:none;transition:border .2s}
+input:focus,textarea:focus,select:focus{border-color:var(--gold)}
+textarea{resize:vertical;min-height:70px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.field{margin-bottom:12px}
+button{width:100%;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#1a1200;border:none;border-radius:12px;padding:14px;font-size:15px;font-weight:800;cursor:pointer;font-family:inherit;transition:transform .15s}
+button:active{transform:scale(.98)}
+button.ghost{background:var(--card2);color:var(--tx);border:1px solid var(--bd)}
+button.danger{background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff}
+button:disabled{opacity:.5;cursor:not-allowed}
+.nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--bd);display:flex;padding:8px 0 max(10px,env(safe-area-inset-bottom));z-index:100}
+.nav button{background:none;color:var(--mut);border:none;flex:1;padding:8px;font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px}
+.nav button.active{color:var(--gold)}
+.nav .ico{font-size:20px}
+.hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.brand{font-size:22px;font-weight:900;color:var(--gold)}
+.brand small{color:var(--mut);font-size:11px;font-weight:500;display:block}
+.icon-btn{width:40px;height:40px;border-radius:10px;background:var(--card);border:1px solid var(--bd);color:var(--tx);display:grid;place-items:center;font-size:18px;cursor:pointer}
+.order{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:10px}
+.order .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.order .id{font-size:12px;color:var(--mut);font-family:monospace}
+.badge{padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700}
+.b-pending{background:rgba(245,185,66,.15);color:var(--gold)}
+.b-accepted{background:rgba(16,185,129,.15);color:var(--ok)}
+.b-picked{background:rgba(59,130,246,.15);color:#60a5fa}
+.b-delivered{background:rgba(16,185,129,.2);color:var(--ok)}
+.b-cancelled{background:rgba(239,68,68,.15);color:var(--err)}
+#toast{position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-100px);background:var(--card2);border:1px solid var(--gold);padding:12px 20px;border-radius:12px;font-size:14px;font-weight:600;z-index:10000;transition:transform .3s;max-width:90vw}
+#toast.show{transform:translateX(-50%) translateY(0)}
+.muted{color:var(--mut);font-size:13px}
+.center{text-align:center}
+.mt{margin-top:12px}
+.sum{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed var(--bd);font-size:14px}
+.sum:last-child{border:none;font-weight:800;font-size:15px;color:var(--gold);padding-top:12px}
+.banner{background:rgba(16,185,129,.15);border:1px solid var(--ok);color:var(--ok);padding:12px;border-radius:12px;font-size:13px;margin-bottom:12px;text-align:center;font-weight:600}
+</style>
+</head>
+<body>
 
-:root{--bg:#090f1d;--surface:#111c30;--surface2:#172640;--line:#263a59;--text:#f4f7ff;--muted:#9aacc8;--mint:#5ce1b5;--blue:#78a9ff;--gold:#ffd166;--red:#ff6b83;--shadow:0 22px 60px #0005}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 80% -10%,#25456a66,transparent 38%),var(--bg);color:var(--text);font:15px/1.65 system-ui,-apple-system,"Segoe UI",Arial}
-button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:14px;padding:12px 18px;font-weight:800;color:#071a20;background:linear-gradient(135deg,var(--mint),#a0f5d7);box-shadow:0 8px 24px #5ce1b522}button.secondary{background:#203451;color:var(--text);border:1px solid var(--line);box-shadow:none}button.danger{background:#54293a;color:#ffe4e9;box-shadow:none}button:disabled{opacity:.45;cursor:not-allowed}
-a{color:var(--mint)}.shell{max-width:1180px;margin:auto;padding:22px}.topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0 25px}.brand{display:flex;align-items:center;gap:12px}.mark{height:48px;width:48px;border-radius:17px;background:linear-gradient(140deg,var(--mint),var(--blue));display:grid;place-items:center;color:#061722;font-size:27px;font-weight:1000;box-shadow:0 12px 32px #5ce1b533}.brand strong{font-size:18px;display:block}.brand small{color:var(--muted)}.role{border:1px solid var(--line);border-radius:99px;padding:7px 12px;color:var(--muted);font-size:12px}
-.hero{border:1px solid var(--line);border-radius:28px;padding:clamp(22px,5vw,46px);background:linear-gradient(120deg,#172943,#101a2d 65%,#132b38);box-shadow:var(--shadow);position:relative;overflow:hidden}.hero:after{content:"";position:absolute;width:260px;height:260px;border-radius:50%;background:#5ce1b511;left:-80px;top:-100px}.eyebrow{color:var(--mint);font-weight:800;font-size:13px;letter-spacing:.3px}h1{font-size:clamp(30px,5vw,54px);line-height:1.15;margin:10px 0 12px;max-width:760px}h2{font-size:21px;margin:0 0 15px}p{margin:8px 0}.muted{color:var(--muted)}.hero p{max-width:680px;color:#c0cde1}
-.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;margin-top:18px}.card{background:linear-gradient(180deg,#14223a,#101a2c);border:1px solid var(--line);border-radius:22px;padding:20px;min-width:0;box-shadow:0 12px 34px #0002}.s12{grid-column:span 12}.s8{grid-column:span 8}.s6{grid-column:span 6}.s4{grid-column:span 4}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.stat{font-size:30px;font-weight:900;letter-spacing:-1px}.stat small{display:block;font-size:12px;font-weight:500;color:var(--muted);letter-spacing:0}
-label{display:block;font-size:13px;color:#bdcbe0;margin:12px 0 6px}input,select,textarea{width:100%;border:1px solid var(--line);border-radius:13px;background:#091426;color:var(--text);padding:12px 13px;outline:none}input:focus,select:focus,textarea:focus{border-color:var(--mint);box-shadow:0 0 0 3px #5ce1b51a}textarea{resize:vertical}.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.notice{padding:13px 15px;border-radius:14px;background:#332e1d;border:1px solid #65562c;color:#ffe7a4;font-size:13px}.success{background:#12352f;border-color:#246d5a;color:#b4f6dc}.error{background:#401f2b;border-color:#713346;color:#ffd1dc}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.tabs button{background:#1a2a44;color:#dce8fa;border:1px solid var(--line);box-shadow:none;padding:9px 14px}.tabs button.active{background:var(--mint);color:#071a20;border-color:transparent}.pane{display:none}.pane.active{display:block}.item{display:flex;justify-content:space-between;align-items:center;gap:14px;border:1px solid var(--line);border-radius:15px;padding:14px;background:#0c1729;margin:9px 0}.pill{border-radius:99px;background:#1b4540;color:#aaf1d9;padding:5px 10px;font-size:11px;white-space:nowrap}.footer{text-align:center;color:#71839f;font-size:12px;padding:28px 8px}.hidden{display:none!important}.authbox{max-width:500px;margin:24px auto}.tiny{font-size:12px}.inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.inline input{flex:1}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:600px}th,td{text-align:right;padding:12px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-size:12px}
-@media(max-width:760px){.shell{padding:14px}.s8,.s6,.s4{grid-column:span 12}.topbar{align-items:flex-start}.formgrid{grid-template-columns:1fr}.stats{grid-template-columns:1fr}.item{align-items:flex-start;flex-direction:column}.hero{border-radius:22px}}
+<div id="loader"><div class="logo">وصل</div><div class="bar"><div class="fill"></div></div></div>
 
-</style><title>تطبيق العميل | وصل أي حاجة</title></head><body data-app="client"><main class="shell"><header class="topbar"><div class="brand"><div class="mark">و</div><div><strong>وصل أي حاجة</strong><small>العميل</small></div></div><div class="inline"><span class="role" id="connectionState">جاري الاتصال</span><button class="secondary" id="installBtn" hidden>تثبيت التطبيق</button></div></header>
-<section class="hero"><div class="eyebrow">توصيل أسهل • مشوارك علينا</div><h1>اطلب أي حاجة،<br>ووصلها لحد بابك.</h1><p>اطلب المنتجات والخدمات المسموح بها، وحدد عنوان الاستلام والتسليم، وتابع طلبك من مكان واحد.</p><div class="actions"><button onclick="document.getElementById('createOrder').scrollIntoView({behavior:'smooth'})">＋ اطلب حاجة</button><button class="secondary" id="clientSignOut">تسجيل الخروج</button></div></section>
-<section id="auth" class="card authbox"><h2>الدخول برقم الموبايل</h2><p class="muted tiny">هنبعتلك كود تحقق على رقمك. لازم يكون الرقم قادر يستقبل SMS.</p><label>رقم الهاتف المصري</label><input id="phone" placeholder="+201xxxxxxxxx" inputmode="tel"><div id="recaptcha-container"></div><div class="actions"><button id="sendOtp">إرسال كود التحقق</button></div><div id="otpArea" class="hidden"><label>كود التحقق</label><input id="otp" inputmode="numeric" placeholder="اكتب الكود"><button id="verifyOtp">تأكيد الدخول</button></div><p id="authMsg" class="muted tiny"></p></section>
-<section id="appArea" class="hidden"><div class="tabs"><button class="active" data-tab="createOrder">طلب جديد</button><button data-tab="myOrders">طلباتي</button><button data-tab="support">الدعم</button><button data-tab="profile">حسابي</button></div>
-<div class="card pane active" id="pane-createOrder"><h2>تفاصيل الطلب</h2><div class="notice">ممنوع طلب الأسلحة والمواد المخدرة أو الخطرة أو الأدوية المقيدة أو أي شيء مخالف للقانون. سعر المنتج منفصل عن أجرة التوصيل.</div>
-<form id="orderForm"><div class="formgrid"><div><label>اسم الصنف المطلوب</label><input id="itemName" required maxlength="140"></div><div><label>سعر الصنف بالجنيه (إن وجد)</label><input id="itemPrice" type="number" min="0" step=".01"></div>
-<div><label>محافظة الاستلام</label><select id="fromGov" required></select></div><div><label>منطقة الاستلام</label><input id="fromArea" required></div><div><label>شارع الاستلام</label><input id="fromStreet" required></div><div><label>اسم المحل أو المكان</label><input id="fromPlace"></div><div><label>رقم العقار</label><input id="fromBuilding"></div><div><label>تفاصيل الاستلام</label><input id="fromExtra"></div>
-<div><label>محافظة التسليم</label><select id="toGov" required></select></div><div><label>منطقة التسليم</label><input id="toArea" required></div><div><label>شارع التسليم</label><input id="toStreet" required></div><div><label>اسم المكان أو المستلم</label><input id="toPlace"></div><div><label>رقم العقار</label><input id="toBuilding"></div><div><label>تفاصيل التسليم</label><input id="toExtra"></div></div><label class="inline"><input type="checkbox" id="allowed" required style="width:auto"> أؤكد أن الطلب قانوني ولا يحتوي على مواد ممنوعة.</label><div class="actions"><button id="submitOrder">إرسال الطلب</button></div></form><p id="orderMsg" class="tiny muted"></p></div>
-<div class="card pane" id="pane-myOrders"><h2>طلباتي</h2><div id="ordersList" class="muted">سجّل الدخول لعرض طلباتك.</div></div>
-<div class="card pane" id="pane-support"><h2>الدعم الفني</h2><div id="supportMessages" class="item muted">المحادثة محفوظة داخل حسابك.</div><form id="supportForm"><label>رسالتك</label><textarea id="supportText" required rows="3"></textarea><div class="actions"><button>إرسال للدعم</button></div></form></div>
-<div class="card pane" id="pane-profile"><h2>حسابي</h2><p id="profileText" class="muted"></p></div></section>
-<footer class="footer">وصل أي حاجة © — خدمة توصيل متعددة الاستخدامات</footer></main><script type="module">
+<div id="login" class="screen hidden">
+  <div class="hdr"><div class="brand">وصل<small>اطلب توصيلك بسهولة</small></div></div>
+  <div class="card">
+    <h1>أهلاً بك 👋</h1>
+    <p class="muted" style="margin-bottom:20px">سجل بياناتك عشان تطلب</p>
+    <div class="field"><label>الاسم</label><input id="inName" placeholder="اسمك الكامل"></div>
+    <div class="field"><label>رقم الموبايل</label><input id="inPhone" type="tel" inputmode="numeric" placeholder="01xxxxxxxxx"></div>
+    <button id="btnLogin">دخول</button>
+  </div>
+</div>
 
-// إعدادات Firebase Web العامة للمشروع الحالي. الحماية الفعلية في Authentication وDatabase Rules.
-const firebaseConfig = {
-  "apiKey": "AIzaSyCQcnlOxguN-gEW9Yf_Mr5GDjKFbqDsHg",
-  "authDomain": "saree3-d9156.firebaseapp.com",
-  "databaseURL": "https://saree3-d9156-default-rtdb.firebaseio.com",
-  "projectId": "saree3-d9156",
-  "storageBucket": "saree3-d9156.firebasestorage.app",
-  "messagingSenderId": "110861858344",
-  "appId": "1:110861858344:web:e23c3fc0d2323b5825a71d"
+<div id="main" class="screen hidden">
+  <div class="hdr">
+    <div class="brand">وصل<small id="hi">أهلاً</small></div>
+    <div style="display:flex;gap:8px">
+      <button class="icon-btn" id="btnInstall" style="display:none">⬇️</button>
+      <button class="icon-btn" id="btnSound">🔔</button>
+    </div>
+  </div>
+
+  <div id="tabHome">
+    <div class="card">
+      <h2>📍 عنوان الاستلام</h2>
+      <div class="row3">
+        <div class="field"><label>المحافظة</label><input id="pGov" placeholder="القاهرة"></div>
+        <div class="field"><label>المنطقة</label><input id="pReg" placeholder="مدينة نصر"></div>
+        <div class="field"><label>الشارع</label><input id="pStr" placeholder="عباس العقاد"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>🎯 عنوان التسليم</h2>
+      <div class="row3">
+        <div class="field"><label>المحافظة</label><input id="dGov" placeholder="القاهرة"></div>
+        <div class="field"><label>المنطقة</label><input id="dReg" placeholder="المعادي"></div>
+        <div class="field"><label>الشارع</label><input id="dStr" placeholder="شارع 9"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>📦 تفاصيل الطلب</h2>
+      <div class="field"><label>الطلبات</label><textarea id="inItems" placeholder="مثلاً: 2 كيلو طماطم + 1 كيلو بطاطس"></textarea></div>
+      <div class="field"><label>سعر الطلب (جنيه)</label><input id="inPrice" type="number" inputmode="numeric" placeholder="100"></div>
+      <div class="field"><label>ملاحظات (اختياري)</label><input id="inNote" placeholder="الدور الثالث - اتصل قبل الوصول"></div>
+    </div>
+    <div class="card">
+      <button id="btnCalc" class="ghost">🧮 احسب رسوم التوصيل</button>
+      <div id="feeBox" class="hidden mt">
+        <div class="sum"><span>المسافة</span><span id="sDist">-</span></div>
+        <div class="sum"><span>رسوم التوصيل</span><span id="sFee">-</span></div>
+        <div class="sum"><span>الإجمالي</span><span id="sTotal">-</span></div>
+      </div>
+    </div>
+    <button id="btnOrder" disabled>🚀 إرسال الطلب</button>
+  </div>
+
+  <div id="tabOrders" class="hidden">
+    <h2>طلباتي</h2>
+    <div id="ordersList"></div>
+  </div>
+
+  <div id="tabAccount" class="hidden">
+    <div class="card">
+      <h2>الحساب</h2>
+      <div class="sum"><span>الاسم</span><span id="accName">-</span></div>
+      <div class="sum"><span>الموبايل</span><span id="accPhone">-</span></div>
+    </div>
+    <button id="btnLogout" class="ghost">🚪 خروج</button>
+  </div>
+</div>
+
+<nav class="nav hidden" id="nav">
+  <button data-tab="Home" class="active"><span class="ico">🏠</span>الرئيسية</button>
+  <button data-tab="Orders"><span class="ico">📋</span>طلباتي</button>
+  <button data-tab="Account"><span class="ico">👤</span>الحساب</button>
+</nav>
+
+<div id="toast"></div>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import { getDatabase, ref, set, get, update, onValue, query, orderByChild, equalTo } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+
+const cfg = {"apiKey":"AIzaSyCQcnlOxguN-gEWY9Wf_Mr5GDjKFbqDsHg","authDomain":"saree3-d9156.firebaseapp.com","databaseURL":"https://saree3-d9156-default-rtdb.firebaseio.com","projectId":"saree3-d9156","storageBucket":"saree3-d9156.firebasestorage.app","messagingSenderId":"110861858344","appId":"1:110861858344:web:e23c3fc0d2323b5825a71d"};
+const db = getDatabase(initializeApp(cfg));
+
+const DEFAULTS = {baseFee:15, perKm:7, commissionRate:0.2, maxDebt:200, maxRejectsPerDay:10};
+let settings = {...DEFAULTS};
+let me = null, calcFee = null, calcDist = null, calcPickup = null, calcDelivery = null;
+let soundOn = true, unsubOrders = null;
+const orderStatuses = {};
+
+onValue(ref(db, 'settings'), s => { if(s.exists()) settings = {...settings, ...s.val()}; });
+
+let audioCtx;
+function beep(){
+  if(!soundOn) return;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.connect(g); g.connect(audioCtx.destination);
+    o.frequency.value = 880; o.type = 'sine';
+    g.gain.setValueAtTime(.25, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime + .4);
+    o.start(); o.stop(audioCtx.currentTime + .4);
+  }catch(e){}
+}
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._tid);
+  t._tid = setTimeout(()=>t.classList.remove('show'), 2500);
+}
+
+// PWA Manifest
+const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f5b942"/><stop offset="1" stop-color="#e8a320"/></linearGradient></defs><rect width="192" height="192" rx="42" fill="#070a12"/><path d="M96 40c-22 0-40 18-40 40 0 30 40 72 40 72s40-42 40-72c0-22-18-40-40-40zm0 55a15 15 0 110-30 15 15 0 010 30z" fill="url(#g)"/></svg>`;
+const iconUrl = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(iconSvg)));
+const manifest = {name:'وصل — العميل', short_name:'وصل', start_url:'.', display:'standalone', background_color:'#070a12', theme_color:'#f5b942', icons:[{src:iconUrl,sizes:'192x192',type:'image/svg+xml'},{src:iconUrl,sizes:'512x512',type:'image/svg+xml'}]};
+const link = document.createElement('link'); link.rel = 'manifest';
+link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], {type:'application/manifest+json'}));
+document.head.appendChild(link);
+
+let installPrompt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; document.getElementById('btnInstall').style.display = 'block'; });
+document.getElementById('btnInstall').onclick = async () => {
+  if(!installPrompt) return toast('افتح من قائمة المتصفح > إضافة للشاشة الرئيسية');
+  installPrompt.prompt();
+  const r = await installPrompt.userChoice;
+  if(r.outcome === 'accepted') toast('تم التثبيت ✅');
+  installPrompt = null; document.getElementById('btnInstall').style.display = 'none';
 };
 
-import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-import {getAuth,onAuthStateChanged,RecaptchaVerifier,signInWithPhoneNumber,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import {getDatabase,ref,onValue} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
-import {getFunctions,httpsCallable} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js';
-const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getDatabase(app),fn=getFunctions(app);
-const $=id=>document.getElementById(id), appType=document.body.dataset.app;
-const call=(name,data={})=>httpsCallable(fn,name)(data).then(r=>r.data);
-const msg=(id,text,kind='')=>{if($(id)){$(id).textContent=text;$(id).className='tiny '+(kind||'muted')}};
-// Service worker disabled in this single-file test build.
-let deferredInstall=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;if($('installBtn'))$('installBtn').hidden=false});
-$('installBtn')?.addEventListener('click',async()=>{if(deferredInstall){deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;$('installBtn').hidden=true}});
-document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.pane').forEach(x=>x.classList.remove('active'));b.classList.add('active');$('pane-'+b.dataset.tab)?.classList.add('active')}));
-const govs=['القاهرة','الجيزة','القليوبية','الإسكندرية','البحيرة','مطروح','دمياط','الدقهلية','كفر الشيخ','الغربية','المنوفية','الشرقية','الإسماعيلية','بورسعيد','السويس','شمال سيناء','جنوب سيناء','بني سويف','الفيوم','المنيا','أسيوط','سوهاج','قنا','الأقصر','أسوان','البحر الأحمر','الوادي الجديد'];
-['fromGov','toGov'].forEach(id=>{if($(id))$(id).innerHTML='<option value="">اختر المحافظة</option>'+govs.map(x=>`<option>${x}</option>`).join('')});
-let confirmation=null, recaptcha=null;
-if($('sendOtp')){
-  $('sendOtp').onclick=async()=>{try{const phone=$('phone').value.trim();if(!/^\+20\d{10}$/.test(phone))throw Error('اكتب الرقم بصيغة دولية مثل +201xxxxxxxxx');if(!recaptcha)recaptcha=new RecaptchaVerifier(auth,'recaptcha-container',{size:'normal'});confirmation=await signInWithPhoneNumber(auth,phone,recaptcha);$('otpArea').classList.remove('hidden');msg('authMsg','تم إرسال الكود. قد تستغرق الرسالة بعض الوقت.','success')}catch(e){msg('authMsg',e.message,'error')}};
-  $('verifyOtp').onclick=async()=>{try{await confirmation.confirm($('otp').value.trim());msg('authMsg','تم تسجيل الدخول','success')}catch(e){msg('authMsg','كود التحقق غير صحيح أو انتهت صلاحيته.','error')}};
+// Geocoding
+async function geocode(q, delay = 0){
+  if(delay) await new Promise(r => setTimeout(r, delay));
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=1&accept-language=ar`);
+    if(!r.ok) return null;
+    const j = await r.json();
+    return j.length ? {lat: parseFloat(j[0].lat), lng: parseFloat(j[0].lon)} : null;
+  } catch(e){ return null; }
 }
-$('adminLogin')?.addEventListener('click',async()=>{try{await signInWithEmailAndPassword(auth,$('adminEmail').value,$('adminPassword').value);msg('adminMsg','تم تسجيل الدخول. جارٍ التحقق من صلاحية المشرف.','success')}catch(e){msg('adminMsg','تعذر تسجيل الدخول: '+e.message,'error')}});
-$('clientSignOut')?.addEventListener('click',()=>signOut(auth));
-$('adminSignOut')?.addEventListener('click',()=>signOut(auth));
-onAuthStateChanged(auth,async user=>{
-  if($('connectionState'))$('connectionState').textContent=user?'متصل':'غير مسجل';
-  if(appType==='client'){
-    $('auth')?.classList.toggle('hidden',!!user);$('appArea')?.classList.toggle('hidden',!user);
-    if(user){$('profileText').textContent='رقم الحساب: '+(user.phoneNumber||user.uid);loadClientOrders(user.uid)}
-  }
-  if(appType==='driver'){
-    $('driverAuth')?.classList.toggle('hidden',!!user);$('driverArea')?.classList.toggle('hidden',!user);
-    if(user){loadDriver(user.uid)}
-  }
-  if(appType==='admin'){
-    if(!user){$('adminAuth')?.classList.remove('hidden');$('adminArea')?.classList.add('hidden')}
-    else{try{const token=await user.getIdTokenResult(true);if(token.claims.admin===true){$('adminAuth').classList.add('hidden');$('adminArea').classList.remove('hidden');loadAdmin()}else{await signOut(auth);msg('adminMsg','هذا الحساب ليس لديه صلاحية المشرف.','error')}}catch(e){msg('adminMsg',e.message,'error')}}
-  }
-});
-function address(prefix){return ['Gov','Area','Street','Place','Building','Extra'].map(k=>$(prefix+k)?.value?.trim()||'').join('، ')}
-$('orderForm')?.addEventListener('submit',async e=>{e.preventDefault();const b=$('submitOrder');b.disabled=true;try{const data={itemName:$('itemName').value.trim(),itemPrice:Number($('itemPrice').value||0),pickup:{governorate:$('fromGov').value,area:$('fromArea').value,street:$('fromStreet').value,place:$('fromPlace').value,building:$('fromBuilding').value,extra:$('fromExtra').value},dropoff:{governorate:$('toGov').value,area:$('toArea').value,street:$('toStreet').value,place:$('toPlace').value,building:$('toBuilding').value,extra:$('toExtra').value}};const r=await call('createOrder',data);msg('orderMsg','تم إنشاء الطلب رقم '+r.orderId,'success');e.target.reset();}catch(err){msg('orderMsg',err.message,'error')}finally{b.disabled=false}});
-async function loadClientOrders(uid){onValue(ref(db,'orders'),snap=>{const arr=[];snap.forEach(c=>{if(c.val().customerUid===uid)arr.push({id:c.key,...c.val()})});$('ordersList').innerHTML=arr.length?arr.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).map(o=>`<div class="item"><div><b>طلب ${o.id.slice(0,8)}</b><div class="muted tiny">${o.itemName||''}</div></div><span class="pill">${o.status}</span></div>`).join(''):'لا توجد طلبات بعد.'})}
-$('supportForm')?.addEventListener('submit',async e=>{e.preventDefault();try{await call('sendSupportMessage',{text:$('supportText').value,threadType:'customer_support'});$('supportText').value='';msg('supportMessages','تم إرسال رسالتك للدعم','success')}catch(err){msg('supportMessages',err.message,'error')}});
-$('joinForm')?.addEventListener('submit',async e=>{e.preventDefault();try{await call('submitDriverApplication',{name:$('joinName').value,phone:$('joinPhone').value,address:$('joinAddress').value,vehicle:$('vehicle').value});msg('joinMsg','تم إرسال طلب الانضمام للمشرف.','success');e.target.reset()}catch(err){msg('joinMsg',err.message,'error')}});
-function loadDriver(uid){
- onValue(ref(db,'orders'),snap=>{const available=[];let current=null;snap.forEach(c=>{const o={id:c.key,...c.val()};if(o.status==='available')available.push(o);if(o.driverUid===uid&&!['delivered','cancelled'].includes(o.status))current=o});$('availableList').innerHTML=available.length?available.map(o=>`<div class="item"><div><b>${o.itemName}</b><div class="muted tiny">${o.pickupText||''} ← ${o.dropoffText||''}</div><div class="tiny muted">المسافة: ${o.distanceKm??'بانتظار تحديد المسافة'} كم</div></div><button data-accept="${o.id}">قبول الطلب</button></div>`).join(''):'لا توجد طلبات متاحة.';$('currentOrder').innerHTML=current?`<b>${current.itemName}</b><p class="muted tiny">الحالة: ${current.status}</p><div class="actions">${current.status==='accepted'?`<button data-status="picked_up" data-id="${current.id}">تم الاستلام</button>`:''}${current.status==='picked_up'?`<button data-status="delivered" data-id="${current.id}">تم التسليم</button>`:''}<button class="secondary" data-reject="${current.id}">رفض وإرجاع الطلب</button></div>`:'لا يوجد طلب نشط.';});
- onValue(ref(db,'users/'+uid+'/ledger'),s=>{let debt=0,credit=0;const rows=[];s.forEach(c=>{const v=c.val();rows.push(v);if(v.type==='commission'||v.type==='debit')debt+=Number(v.amount||0);if(v.type==='credit')credit+=Number(v.amount||0)});$('ledgerSummary').innerHTML=`<div><b>${Math.max(0,debt-credit).toFixed(2)} ج</b><small>صافي المديونية</small></div><div><b>${credit.toFixed(2)} ج</b><small>إجمالي الرصيد/الدفعات</small></div><div><b>${rows.length}</b><small>حركات مالية</small></div>`;$('ledgerList').innerHTML=rows.slice(-20).reverse().map(x=>`<div class="item">${x.type} — ${x.amount} جنيه</div>`).join('')});
+function haversine(a,b,c,d){
+  const R=6371, p=Math.PI/180;
+  const x = Math.sin((c-a)*p/2)**2 + Math.cos(a*p)*Math.cos(c*p)*Math.sin((d-b)*p/2)**2;
+  return 2*R*Math.atan2(Math.sqrt(x), Math.sqrt(1-x));
 }
-document.addEventListener('click',async e=>{const a=e.target.closest('[data-accept]');const s=e.target.closest('[data-status]');const r=e.target.closest('[data-reject]');try{if(a){a.disabled=true;await call('acceptOrder',{orderId:a.dataset.accept});}if(s){s.disabled=true;await call('updateOrderStatus',{orderId:s.dataset.id,status:s.dataset.status});}if(r){r.disabled=true;await call('rejectOrder',{orderId:r.dataset.reject,reason:'رفض المندوب'});}}catch(err){alert(err.message)}});
-$('settlementBtn')?.addEventListener('click',async()=>{try{await call('requestSettlement',{note:$('settlementNote').value});$('settlementNote').value='';alert('تم إرسال طلب التسوية للمشرف')}catch(e){alert(e.message)}});
-$('driverMessageBtn')?.addEventListener('click',async()=>{try{await call('sendSupportMessage',{text:$('driverMessage').value,threadType:'driver_support'});$('driverMessage').value='';alert('تم الإرسال')}catch(e){alert(e.message)}});
-async function loadAdmin(){
- const settings=await call('getAdminSettings');$('firstKm').value=settings.firstKm??15;$('nextKm').value=settings.nextKm??7;$('commission').value=settings.commissionPercent??20;$('debtLimit').value=settings.debtLimit??200;
- onValue(ref(db,'orders'),s=>{const arr=[];s.forEach(c=>arr.push({id:c.key,...c.val()}));$('dashStats').innerHTML=`<div class="stat">${arr.length}<small>إجمالي الطلبات</small></div><div class="stat">${arr.filter(x=>x.status==='available').length}<small>متاحة</small></div><div class="stat">${arr.filter(x=>x.status==='delivered').length}<small>مكتملة</small></div>`;$('adminOrders').innerHTML=arr.map(o=>`<div class="item"><div><b>${o.itemName||'طلب'}</b><div class="muted tiny">${o.id}</div></div><span class="pill">${o.status}</span></div>`).join('')||'لا توجد طلبات';$('recentOrders').innerHTML=$('adminOrders').innerHTML});
- onValue(ref(db,'applications'),s=>{$('driverResults').innerHTML=[...Object.entries(s.val()||{})].map(([id,v])=>`<div class="item"><div><b>${v.name}</b><div class="muted tiny">${v.phone} • ${v.vehicle} • ${v.status}</div></div><button data-approve="${id}">قبول</button></div>`).join('')||'لا توجد طلبات انضمام';});
- onValue(ref(db,'audit'),s=>{$('auditList').innerHTML=Object.values(s.val()||{}).slice(-100).reverse().map(v=>`<div class="item"><div>${v.action}<div class="muted tiny">${v.actorUid} • ${new Date(v.at||0).toLocaleString('ar-EG')}</div></div></div>`).join('')});
+function calcFeeFor(dist){
+  return Math.round((settings.baseFee + settings.perKm * Math.max(0, dist - 1)) * 100) / 100;
 }
-$('saveSettings')?.addEventListener('click',async()=>{try{await call('updateAdminSettings',{firstKm:Number($('firstKm').value),nextKm:Number($('nextKm').value),commissionPercent:Number($('commission').value),debtLimit:Number($('debtLimit').value)});alert('تم حفظ الإعدادات')}catch(e){alert(e.message)}});
-$('postLedger')?.addEventListener('click',async()=>{try{await call('adminLedgerAdjustment',{driverUid:$('ledgerUid').value,amount:Number($('ledgerAmount').value),type:$('ledgerType').value,note:$('ledgerNote').value});alert('تم تسجيل الحركة')}catch(e){alert(e.message)}});
-$('sendBroadcast')?.addEventListener('click',async()=>{try{await call('sendBroadcast',{audience:$('broadcastAudience').value,text:$('broadcastText').value});alert('تم تسجيل الرسالة الجماعية')}catch(e){alert(e.message)}});
-$('searchDriver')?.addEventListener('click',()=>searchByPhone('driver',$('driverSearch').value,'driverResults'));
-$('searchCustomer')?.addEventListener('click',()=>searchByPhone('customer',$('customerSearch').value,'customerResults'));
-async function searchByPhone(role,phone,target){try{const r=await call('adminSearchUser',{role,phone});$(target).textContent=JSON.stringify(r,null,2)}catch(e){$(target).textContent=e.message}}
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-approve]');if(b){try{await call('approveDriver',{applicationId:b.dataset.approve});alert('تم قبول المندوب')}catch(err){alert(err.message)}}});
 
-</script></body></html>
+// Calculate
+document.getElementById('btnCalc').onclick = async () => {
+  const btn = document.getElementById('btnCalc');
+  const pg = document.getElementById('pGov').value.trim();
+  const pr = document.getElementById('pReg').value.trim();
+  const ps = document.getElementById('pStr').value.trim();
+  const dg = document.getElementById('dGov').value.trim();
+  const dr = document.getElementById('dReg').value.trim();
+  const ds = document.getElementById('dStr').value.trim();
+  if(!pg || !pr || !ps) return toast('اكتب عنوان الاستلام كامل');
+  if(!dg || !dr || !ds) return toast('اكتب عنوان التسليم كامل');
+  btn.disabled = true; btn.textContent = 'جاري الحساب...';
+  try {
+    const pickupQ = `${ps}, ${pr}, ${pg}, Egypt`;
+    const deliveryQ = `${ds}, ${dr}, ${dg}, Egypt`;
+    const pLoc = await geocode(pickupQ, 0);
+    if(!pLoc) return toast('مش قادرين نحدد عنوان الاستلام');
+    const dLoc = await geocode(deliveryQ, 1100);
+    if(!dLoc) return toast('مش قادرين نحدد عنوان التسليم');
+    calcPickup = pLoc; calcDelivery = dLoc;
+    calcDist = haversine(pLoc.lat, pLoc.lng, dLoc.lat, dLoc.lng);
+    calcFee = calcFeeFor(calcDist);
+    const op = parseFloat(document.getElementById('inPrice').value) || 0;
+    document.getElementById('sDist').textContent = calcDist.toFixed(1) + ' كم';
+    document.getElementById('sFee').textContent = calcFee.toFixed(2) + ' ج';
+    document.getElementById('sTotal').textContent = (calcFee + op).toFixed(2) + ' ج';
+    document.getElementById('feeBox').classList.remove('hidden');
+    document.getElementById('btnOrder').disabled = false;
+    toast('تم حساب التوصيل ✅');
+  } catch(e){ toast('خطأ في الحساب'); }
+  btn.disabled = false; btn.textContent = '🧮 احسب رسوم التوصيل';
+};
+
+// Submit order
+document.getElementById('btnOrder').onclick = async () => {
+  if(!calcFee) return toast('احسب الرسوم الأول');
+  const items = document.getElementById('inItems').value.trim();
+  const op = parseFloat(document.getElementById('inPrice').value) || 0;
+  if(!items) return toast('اكتب تفاصيل الطلب');
+  if(op <= 0) return toast('اكتب سعر الطلب');
+  const btn = document.getElementById('btnOrder');
+  btn.disabled = true; btn.textContent = 'جاري الإرسال...';
+  try {
+    const orderId = 'ORD-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2,5).toUpperCase();
+    await set(ref(db, 'orders/' + orderId), {
+      customer: {name: me.name, phone: me.phone},
+      pickup: {governorate: document.getElementById('pGov').value.trim(), region: document.getElementById('pReg').value.trim(), street: document.getElementById('pStr').value.trim(), lat: calcPickup.lat, lng: calcPickup.lng},
+      delivery: {governorate: document.getElementById('dGov').value.trim(), region: document.getElementById('dReg').value.trim(), street: document.getElementById('dStr').value.trim(), lat: calcDelivery.lat, lng: calcDelivery.lng},
+      items, orderPrice: op,
+      deliveryFee: calcFee, total: calcFee + op,
+      distanceKm: Math.round(calcDist * 10) / 10,
+      note: document.getElementById('inNote').value.trim(),
+      paymentMethod: 'cash',
+      status: 'pending',
+      createdAt: Date.now()
+    });
+    toast('تم إرسال الطلب ✅');
+    ['pReg','
