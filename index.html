@@ -55,7 +55,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .mt{margin-top:12px}
 .sum{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed var(--bd);font-size:14px}
 .sum:last-child{border:none;font-weight:800;font-size:15px;color:var(--gold);padding-top:12px}
-.banner{background:rgba(16,185,129,.15);border:1px solid var(--ok);color:var(--ok);padding:12px;border-radius:12px;font-size:13px;margin-bottom:12px;text-align:center;font-weight:600}
 </style>
 </head>
 <body>
@@ -141,7 +140,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-import { getDatabase, ref, set, get, update, onValue, query, orderByChild, equalTo } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+import { getDatabase, ref, set, get, update, onValue } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 
 const cfg = {"apiKey":"AIzaSyCQcnlOxguN-gEWY9Wf_Mr5GDjKFbqDsHg","authDomain":"saree3-d9156.firebaseapp.com","databaseURL":"https://saree3-d9156-default-rtdb.firebaseio.com","projectId":"saree3-d9156","storageBucket":"saree3-d9156.firebasestorage.app","messagingSenderId":"110861858344","appId":"1:110861858344:web:e23c3fc0d2323b5825a71d"};
 const db = getDatabase(initializeApp(cfg));
@@ -167,6 +166,7 @@ function beep(){
     o.start(); o.stop(audioCtx.currentTime + .4);
   }catch(e){}
 }
+
 function toast(msg){
   const t = document.getElementById('toast');
   t.textContent = msg; t.classList.add('show');
@@ -189,10 +189,11 @@ document.getElementById('btnInstall').onclick = async () => {
   installPrompt.prompt();
   const r = await installPrompt.userChoice;
   if(r.outcome === 'accepted') toast('تم التثبيت ✅');
-  installPrompt = null; document.getElementById('btnInstall').style.display = 'none';
+  installPrompt = null;
+  document.getElementById('btnInstall').style.display = 'none';
 };
 
-// Geocoding
+// Geocoding (Nominatim - OpenStreetMap)
 async function geocode(q, delay = 0){
   if(delay) await new Promise(r => setTimeout(r, delay));
   try {
@@ -202,85 +203,98 @@ async function geocode(q, delay = 0){
     return j.length ? {lat: parseFloat(j[0].lat), lng: parseFloat(j[0].lon)} : null;
   } catch(e){ return null; }
 }
+
 function haversine(a,b,c,d){
   const R=6371, p=Math.PI/180;
   const x = Math.sin((c-a)*p/2)**2 + Math.cos(a*p)*Math.cos(c*p)*Math.sin((d-b)*p/2)**2;
   return 2*R*Math.atan2(Math.sqrt(x), Math.sqrt(1-x));
 }
+
 function calcFeeFor(dist){
   return Math.round((settings.baseFee + settings.perKm * Math.max(0, dist - 1)) * 100) / 100;
 }
 
-// Calculate
+function val(id){ return document.getElementById(id).value.trim(); }
+
+// Calculate fee
 document.getElementById('btnCalc').onclick = async () => {
   const btn = document.getElementById('btnCalc');
-  const pg = document.getElementById('pGov').value.trim();
-  const pr = document.getElementById('pReg').value.trim();
-  const ps = document.getElementById('pStr').value.trim();
-  const dg = document.getElementById('dGov').value.trim();
-  const dr = document.getElementById('dReg').value.trim();
-  const ds = document.getElementById('dStr').value.trim();
+  const pg = val('pGov'), pr = val('pReg'), ps = val('pStr');
+  const dg = val('dGov'), dr = val('dReg'), ds = val('dStr');
   if(!pg || !pr || !ps) return toast('اكتب عنوان الاستلام كامل');
   if(!dg || !dr || !ds) return toast('اكتب عنوان التسليم كامل');
+
   btn.disabled = true; btn.textContent = 'جاري الحساب...';
   try {
     const pickupQ = `${ps}, ${pr}, ${pg}, Egypt`;
     const deliveryQ = `${ds}, ${dr}, ${dg}, Egypt`;
     const pLoc = await geocode(pickupQ, 0);
-    if(!pLoc) return toast('مش قادرين نحدد عنوان الاستلام');
+    if(!pLoc){ toast('مش قادرين نحدد عنوان الاستلام'); return; }
     const dLoc = await geocode(deliveryQ, 1100);
-    if(!dLoc) return toast('مش قادرين نحدد عنوان التسليم');
+    if(!dLoc){ toast('مش قادرين نحدد عنوان التسليم'); return; }
+
     calcPickup = pLoc; calcDelivery = dLoc;
     calcDist = haversine(pLoc.lat, pLoc.lng, dLoc.lat, dLoc.lng);
     calcFee = calcFeeFor(calcDist);
-    const op = parseFloat(document.getElementById('inPrice').value) || 0;
+    const op = parseFloat(val('inPrice')) || 0;
+
     document.getElementById('sDist').textContent = calcDist.toFixed(1) + ' كم';
     document.getElementById('sFee').textContent = calcFee.toFixed(2) + ' ج';
     document.getElementById('sTotal').textContent = (calcFee + op).toFixed(2) + ' ج';
     document.getElementById('feeBox').classList.remove('hidden');
     document.getElementById('btnOrder').disabled = false;
     toast('تم حساب التوصيل ✅');
-  } catch(e){ toast('خطأ في الحساب'); }
-  btn.disabled = false; btn.textContent = '🧮 احسب رسوم التوصيل';
+  } catch(e){
+    toast('خطأ في الحساب');
+  } finally {
+    btn.disabled = false; btn.textContent = '🧮 احسب رسوم التوصيل';
+  }
 };
 
 // Submit order
 document.getElementById('btnOrder').onclick = async () => {
   if(!calcFee) return toast('احسب الرسوم الأول');
-  const items = document.getElementById('inItems').value.trim();
-  const op = parseFloat(document.getElementById('inPrice').value) || 0;
+  const items = val('inItems');
+  const op = parseFloat(val('inPrice')) || 0;
   if(!items) return toast('اكتب تفاصيل الطلب');
   if(op <= 0) return toast('اكتب سعر الطلب');
+
   const btn = document.getElementById('btnOrder');
   btn.disabled = true; btn.textContent = 'جاري الإرسال...';
+
   try {
     const orderId = 'ORD-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2,5).toUpperCase();
     await set(ref(db, 'orders/' + orderId), {
       customer: {name: me.name, phone: me.phone},
-      pickup: {governorate: document.getElementById('pGov').value.trim(), region: document.getElementById('pReg').value.trim(), street: document.getElementById('pStr').value.trim(), lat: calcPickup.lat, lng: calcPickup.lng},
-      delivery: {governorate: document.getElementById('dGov').value.trim(), region: document.getElementById('dReg').value.trim(), street: document.getElementById('dStr').value.trim(), lat: calcDelivery.lat, lng: calcDelivery.lng},
-      items, orderPrice: op,
-      deliveryFee: calcFee, total: calcFee + op,
+      pickup: {governorate: val('pGov'), region: val('pReg'), street: val('pStr'), lat: calcPickup.lat, lng: calcPickup.lng},
+      delivery: {governorate: val('dGov'), region: val('dReg'), street: val('dStr'), lat: calcDelivery.lat, lng: calcDelivery.lng},
+      items,
+      orderPrice: op,
+      deliveryFee: calcFee,
+      total: calcFee + op,
       distanceKm: Math.round(calcDist * 10) / 10,
-      note: document.getElementById('inNote').value.trim(),
+      note: val('inNote'),
       paymentMethod: 'cash',
       status: 'pending',
       createdAt: Date.now()
     });
     toast('تم إرسال الطلب ✅');
-    ['pReg','    ['pReg','pStr','pGov','dReg','dStr','dGov','inItems','inPrice','inNote'].forEach(id => document.getElementById(id).value = '');
+    ['pReg','pStr','pGov','dReg','dStr','dGov','inItems','inPrice','inNote'].forEach(id => document.getElementById(id).value = '');
     document.getElementById('feeBox').classList.add('hidden');
     document.getElementById('btnOrder').disabled = true;
     calcFee = null;
     document.querySelector('.nav button[data-tab="Orders"]').click();
-  } catch(e){ toast('فشل الإرسال'); }
-  btn.disabled = false; btn.textContent = '🚀 إرسال الطلب';
+  } catch(e){
+    toast('فشل الإرسال');
+  } finally {
+    btn.disabled = false; btn.textContent = '🚀 إرسال الطلب';
+  }
 };
 
 // Login
 document.getElementById('btnLogin').onclick = async () => {
-  const name = document.getElementById('inName').value.trim();
-  const phone = document.getElementById('inPhone').value.trim();
+  const name = val('inName');
+  const phone = val('inPhone');
   if(!name) return toast('اكتب اسمك');
   if(!/^01\d{9}$/.test(phone)) return toast('رقم موبايل مش صحيح');
   const btn = document.getElementById('btnLogin');
@@ -290,8 +304,11 @@ document.getElementById('btnLogin').onclick = async () => {
     localStorage.setItem('wasal_customer', JSON.stringify({name, phone}));
     me = {name, phone};
     startApp();
-  } catch(e){ toast('خطأ في الدخول'); }
-  btn.disabled = false; btn.textContent = 'دخول';
+  } catch(e){
+    toast('خطأ في الدخول');
+  } finally {
+    btn.disabled = false; btn.textContent = 'دخول';
+  }
 };
 
 // Init
