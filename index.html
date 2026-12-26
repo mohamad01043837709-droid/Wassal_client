@@ -22,7 +22,7 @@ h1,h2{margin:0 0 12px;font-weight:800}
 h1{font-size:23px}h2{font-size:16px}
 label{display:block;font-size:13px;color:var(--mut);margin-bottom:6px;font-weight:600}
 input,textarea,select{width:100%;background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:12px 14px;color:var(--tx);font-size:15px;font-family:inherit;outline:none;transition:border .2s}
-input:focus,textarea:focus,select:focus{border-color:var(--gold)}
+input:focus,textarea:focus{border-color:var(--gold)}
 textarea{resize:vertical;min-height:70px}
 .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .field{margin-bottom:12px}
@@ -48,12 +48,12 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .b-picked{background:rgba(59,130,246,.15);color:#60a5fa}
 .b-delivered{background:rgba(16,185,129,.2);color:var(--ok)}
 .b-cancelled{background:rgba(239,68,68,.15);color:var(--err)}
-#toast{position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-100px);background:var(--card2);border:1px solid var(--gold);padding:12px 20px;border-radius:12px;font-size:14px;font-weight:600;z-index:10000;transition:transform .3s;max-width:90vw}
+#toast{position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-100px);background:var(--card2);border:1px solid var(--gold);padding:12px 20px;border-radius:12px;font-size:14px;font-weight:600;z-index:10000;transition:transform .3s;max-width:90vw;text-align:center}
 #toast.show{transform:translateX(-50%) translateY(0)}
 .muted{color:var(--mut);font-size:13px}
 .center{text-align:center}
 .mt{margin-top:12px}
-.sum{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed var(--bd);font-size:14px}
+.sum{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed var(--bd);font-size:14px;gap:8px}
 .sum:last-child{border:none;font-weight:800;font-size:15px;color:var(--gold);padding-top:12px}
 </style>
 </head>
@@ -86,32 +86,39 @@ button:disabled{opacity:.5;cursor:not-allowed}
       <h2>📍 عنوان الاستلام</h2>
       <div class="row3">
         <div class="field"><label>المحافظة</label><input id="pGov" placeholder="القاهرة"></div>
-        <div class="field"><label>المنطقة</label><input id="pReg" placeholder="مدينة نصر"></div>
-        <div class="field"><label>الشارع</label><input id="pStr" placeholder="عباس العقاد"></div>
+        <div class="field"><label>المنطقة</label><input id="pReg" placeholder="المرج"></div>
+        <div class="field"><label>الشارع</label><input id="pStr" placeholder="سمير حماده"></div>
       </div>
+      <div class="field"><label>رقم العمارة / اسم المحل / علامة مميزة</label><input id="pBuild" placeholder="مثال: عمارة 12 - محل الأمانة"></div>
     </div>
+
     <div class="card">
       <h2>🎯 عنوان التسليم</h2>
       <div class="row3">
         <div class="field"><label>المحافظة</label><input id="dGov" placeholder="القاهرة"></div>
-        <div class="field"><label>المنطقة</label><input id="dReg" placeholder="المعادي"></div>
-        <div class="field"><label>الشارع</label><input id="dStr" placeholder="شارع 9"></div>
+        <div class="field"><label>المنطقة</label><input id="dReg" placeholder="السلام"></div>
+        <div class="field"><label>الشارع</label><input id="dStr" placeholder="شارع حسن الشافعي"></div>
       </div>
+      <div class="field"><label>رقم العمارة / اسم المحل / علامة مميزة</label><input id="dBuild" placeholder="مثال: فيلا 5 - الدور الثالث"></div>
     </div>
+
     <div class="card">
       <h2>📦 تفاصيل الطلب</h2>
       <div class="field"><label>الطلبات</label><textarea id="inItems" placeholder="مثلاً: 2 كيلو طماطم + 1 كيلو بطاطس"></textarea></div>
-      <div class="field"><label>سعر الطلب (جنيه)</label><input id="inPrice" type="number" inputmode="numeric" placeholder="100"></div>
+      <div class="field"><label>سعر الطلب (جنيه)</label><input id="inPrice" type="number" inputmode="numeric" placeholder="75"></div>
       <div class="field"><label>ملاحظات (اختياري)</label><input id="inNote" placeholder="الدور الثالث - اتصل قبل الوصول"></div>
     </div>
+
     <div class="card">
       <button id="btnCalc" class="ghost">🧮 احسب رسوم التوصيل</button>
       <div id="feeBox" class="hidden mt">
-        <div class="sum"><span>المسافة</span><span id="sDist">-</span></div>
+        <div class="sum"><span>مسافة الطريق (بالسكة)</span><span id="sDist">-</span></div>
         <div class="sum"><span>رسوم التوصيل</span><span id="sFee">-</span></div>
         <div class="sum"><span>الإجمالي</span><span id="sTotal">-</span></div>
+        <div id="routeNote" class="muted mt" style="font-size:12px;text-align:center"></div>
       </div>
     </div>
+
     <button id="btnOrder" disabled>🚀 إرسال الطلب</button>
   </div>
 
@@ -148,7 +155,7 @@ const db = getDatabase(initializeApp(cfg));
 const DEFAULTS = {baseFee:15, perKm:7, commissionRate:0.2, maxDebt:200, maxRejectsPerDay:10};
 let settings = {...DEFAULTS};
 let me = null, calcFee = null, calcDist = null, calcPickup = null, calcDelivery = null;
-let soundOn = true, unsubOrders = null;
+let soundOn = true, unsubOrders = null, submitting = false;
 const orderStatuses = {};
 
 onValue(ref(db, 'settings'), s => { if(s.exists()) settings = {...settings, ...s.val()}; });
@@ -171,7 +178,7 @@ function toast(msg){
   const t = document.getElementById('toast');
   t.textContent = msg; t.classList.add('show');
   clearTimeout(t._tid);
-  t._tid = setTimeout(()=>t.classList.remove('show'), 2500);
+  t._tid = setTimeout(()=>t.classList.remove('show'), 3000);
 }
 
 // PWA Manifest
@@ -193,15 +200,65 @@ document.getElementById('btnInstall').onclick = async () => {
   document.getElementById('btnInstall').style.display = 'none';
 };
 
-// Geocoding (Nominatim - OpenStreetMap)
-async function geocode(q, delay = 0){
-  if(delay) await new Promise(r => setTimeout(r, delay));
-  try {
-    const r = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=1&accept-language=ar`);
+function val(id){ return document.getElementById(id).value.trim(); }
+
+// ============================================================
+// Hidden Background Geocoding + Routing Engine
+// Uses: Photon + Nominatim (geocoding) + OSRM (road distance)
+// ============================================================
+function isInEgypt(lat, lng){
+  return lat >= 22 && lat <= 31.7 && lng >= 24.7 && lng <= 36.9;
+}
+
+async function photonSearch(q){
+  try{
+    const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=1&lang=ar`);
     if(!r.ok) return null;
     const j = await r.json();
-    return j.length ? {lat: parseFloat(j[0].lat), lng: parseFloat(j[0].lon)} : null;
-  } catch(e){ return null; }
+    if(!j.features || !j.features.length) return null;
+    const f = j.features[0];
+    const [lng, lat] = f.geometry.coordinates;
+    const cc = (f.properties.countrycode || '').toUpperCase();
+    if(cc && cc !== 'EG') return null;
+    if(!isInEgypt(lat, lng)) return null;
+    return {lat, lng, label: f.properties.name || f.properties.street || f.properties.city || q};
+  }catch(e){ return null; }
+}
+
+async function nominatimSearch(q){
+  try{
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=1&countrycodes=eg&accept-language=ar`, {
+      headers: {'Accept': 'application/json'}
+    });
+    if(!r.ok) return null;
+    const j = await r.json();
+    if(!j.length) return null;
+    const lat = parseFloat(j[0].lat), lng = parseFloat(j[0].lon);
+    if(!isInEgypt(lat, lng)) return null;
+    return {lat, lng, label: j[0].display_name || q};
+  }catch(e){ return null; }
+}
+
+async function resolveAddress(gov, reg, str, build){
+  // نجهز أكثر من صيغة بحث بالتفصيل الممل عشان نضمن تحديد الموقع بدقة
+  const candidates = [];
+  if(build && str) candidates.push(`${build} ${str} ${reg} ${gov} مصر`);
+  if(str) candidates.push(`${str} ${reg} ${gov} مصر`);
+  if(str && !str.startsWith('شارع')) candidates.push(`شارع ${str} ${reg} ${gov} مصر`);
+  if(build && reg) candidates.push(`${build} ${reg} ${gov} مصر`);
+  if(reg) candidates.push(`${reg} ${gov} مصر`);
+  if(gov) candidates.push(`${gov} مصر`);
+
+  for(const q of candidates){
+    // 1) Photon
+    let res = await photonSearch(q);
+    if(res) return res;
+    // 2) Nominatim
+    res = await nominatimSearch(q);
+    if(res) return res;
+    await new Promise(r => setTimeout(r, 350));
+  }
+  return null;
 }
 
 function haversine(a,b,c,d){
@@ -210,64 +267,111 @@ function haversine(a,b,c,d){
   return 2*R*Math.atan2(Math.sqrt(x), Math.sqrt(1-x));
 }
 
+async function getRoadDistanceKm(pLoc, dLoc){
+  // 1) OSRM لحساب مسافة الطريق الفعلية
+  try{
+    const url = `https://router.project-osrm.org/route/v1/driving/${pLoc.lng},${pLoc.lat};${dLoc.lng},${dLoc.lat}?overview=false`;
+    const r = await fetch(url);
+    if(r.ok){
+      const j = await r.json();
+      if(j.routes && j.routes[0] && typeof j.routes[0].distance === 'number'){
+        return { km: Math.round((j.routes[0].distance / 1000) * 10) / 10, via: 'road' };
+      }
+    }
+  }catch(e){}
+
+  // 2) احتياطي: خط مستقيم × معامل الطرق 1.25
+  const straight = haversine(pLoc.lat, pLoc.lng, dLoc.lat, dLoc.lng);
+  return { km: Math.round(straight * 1.25 * 10) / 10, via: 'fallback' };
+}
+
 function calcFeeFor(dist){
   return Math.round((settings.baseFee + settings.perKm * Math.max(0, dist - 1)) * 100) / 100;
 }
 
-function val(id){ return document.getElementById(id).value.trim(); }
-
-// Calculate fee
+// ============================================================
+// Calculate Fee (background)
+// ============================================================
 document.getElementById('btnCalc').onclick = async () => {
   const btn = document.getElementById('btnCalc');
-  const pg = val('pGov'), pr = val('pReg'), ps = val('pStr');
-  const dg = val('dGov'), dr = val('dReg'), ds = val('dStr');
-  if(!pg || !pr || !ps) return toast('اكتب عنوان الاستلام كامل');
-  if(!dg || !dr || !ds) return toast('اكتب عنوان التسليم كامل');
+  const pg = val('pGov'), pr = val('pReg'), ps = val('pStr'), pb = val('pBuild');
+  const dg = val('dGov'), dr = val('dReg'), ds = val('dStr'), db = val('dBuild');
 
-  btn.disabled = true; btn.textContent = 'جاري الحساب...';
-  try {
-    const pickupQ = `${ps}, ${pr}, ${pg}, Egypt`;
-    const deliveryQ = `${ds}, ${dr}, ${dg}, Egypt`;
-    const pLoc = await geocode(pickupQ, 0);
-    if(!pLoc){ toast('مش قادرين نحدد عنوان الاستلام'); return; }
-    const dLoc = await geocode(deliveryQ, 1100);
-    if(!dLoc){ toast('مش قادرين نحدد عنوان التسليم'); return; }
+  if(!pg || !pr) return toast('اكتب المحافظة والمنطقة لعنوان الاستلام');
+  if(!dg || !dr) return toast('اكتب المحافظة والمنطقة لعنوان التسليم');
+  if(!ps && !pb) return toast('اكتب الشارع أو رقم العمارة/المحل للاستلام');
+  if(!ds && !db) return toast('اكتب الشارع أو رقم العمارة/المحل للتسليم');
 
-    calcPickup = pLoc; calcDelivery = dLoc;
-    calcDist = haversine(pLoc.lat, pLoc.lng, dLoc.lat, dLoc.lng);
+  btn.disabled = true; btn.textContent = 'جاري تحديد المواقع وحساب السكة...';
+  document.getElementById('feeBox').classList.add('hidden');
+  document.getElementById('btnOrder').disabled = true;
+
+  try{
+    const pLoc = await resolveAddress(pg, pr, ps, pb);
+    if(!pLoc){ toast('مش قادرين نحدد موقع الاستلام، راجع المنطقة/المحافظة'); return; }
+    const dLoc = await resolveAddress(dg, dr, ds, db);
+    if(!dLoc){ toast('مش قادرين نحدد موقع التسليم، راجع المنطقة/المحافظة'); return; }
+
+    calcPickup = pLoc;
+    calcDelivery = dLoc;
+
+    const route = await getRoadDistanceKm(pLoc, dLoc);
+    calcDist = route.km;
     calcFee = calcFeeFor(calcDist);
     const op = parseFloat(val('inPrice')) || 0;
 
     document.getElementById('sDist').textContent = calcDist.toFixed(1) + ' كم';
     document.getElementById('sFee').textContent = calcFee.toFixed(2) + ' ج';
     document.getElementById('sTotal').textContent = (calcFee + op).toFixed(2) + ' ج';
+    document.getElementById('routeNote').textContent = route.via === 'road'
+      ? 'تم حساب المسافة الفعلية بالطريق'
+      : 'تم حساب المسافة التقديرية';
     document.getElementById('feeBox').classList.remove('hidden');
     document.getElementById('btnOrder').disabled = false;
     toast('تم حساب التوصيل ✅');
   } catch(e){
-    toast('خطأ في الحساب');
+    toast('حصل خطأ أثناء الحساب، جرب تاني');
   } finally {
     btn.disabled = false; btn.textContent = '🧮 احسب رسوم التوصيل';
   }
 };
 
-// Submit order
+// تحديث الإجمالي تلقائياً لو عدّل سعر الطلب بعد الحساب
+document.getElementById('inPrice').addEventListener('input', () => {
+  if(calcFee !== null){
+    const op = parseFloat(val('inPrice')) || 0;
+    document.getElementById('sTotal').textContent = (calcFee + op).toFixed(2) + ' ج';
+  }
+});
+
+// ============================================================
+// Submit Order (with anti-double-submit)
+// ============================================================
 document.getElementById('btnOrder').onclick = async () => {
-  if(!calcFee) return toast('احسب الرسوم الأول');
+  if(submitting) return;
+  if(!calcFee || !calcPickup || !calcDelivery) return toast('احسب رسوم التوصيل الأول');
+
   const items = val('inItems');
   const op = parseFloat(val('inPrice')) || 0;
   if(!items) return toast('اكتب تفاصيل الطلب');
   if(op <= 0) return toast('اكتب سعر الطلب');
 
   const btn = document.getElementById('btnOrder');
+  submitting = true;
   btn.disabled = true; btn.textContent = 'جاري الإرسال...';
 
-  try {
+  try{
     const orderId = 'ORD-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2,5).toUpperCase();
     await set(ref(db, 'orders/' + orderId), {
       customer: {name: me.name, phone: me.phone},
-      pickup: {governorate: val('pGov'), region: val('pReg'), street: val('pStr'), lat: calcPickup.lat, lng: calcPickup.lng},
-      delivery: {governorate: val('dGov'), region: val('dReg'), street: val('dStr'), lat: calcDelivery.lat, lng: calcDelivery.lng},
+      pickup: {
+        governorate: val('pGov'), region: val('pReg'), street: val('pStr'),
+        building: val('pBuild'), lat: calcPickup.lat, lng: calcPickup.lng
+      },
+      delivery: {
+        governorate: val('dGov'), region: val('dReg'), street: val('dStr'),
+        building: val('dBuild'), lat: calcDelivery.lat, lng: calcDelivery.lng
+      },
       items,
       orderPrice: op,
       deliveryFee: calcFee,
@@ -278,20 +382,29 @@ document.getElementById('btnOrder').onclick = async () => {
       status: 'pending',
       createdAt: Date.now()
     });
+
     toast('تم إرسال الطلب ✅');
-    ['pReg','pStr','pGov','dReg','dStr','dGov','inItems','inPrice','inNote'].forEach(id => document.getElementById(id).value = '');
+
+    // مسح الخانات وقفل الزرار لحد الطلب الجديد
+    ['pGov','pReg','pStr','pBuild','dGov','dReg','dStr','dBuild','inItems','inPrice','inNote'].forEach(id => {
+      document.getElementById(id).value = '';
+    });
     document.getElementById('feeBox').classList.add('hidden');
-    document.getElementById('btnOrder').disabled = true;
-    calcFee = null;
+    document.getElementById('routeNote').textContent = '';
+    calcFee = null; calcDist = null; calcPickup = null; calcDelivery = null;
     document.querySelector('.nav button[data-tab="Orders"]').click();
   } catch(e){
-    toast('فشل الإرسال');
+    toast('فشل الإرسال، جرب تاني');
+    btn.disabled = false;
   } finally {
-    btn.disabled = false; btn.textContent = '🚀 إرسال الطلب';
+    btn.textContent = '🚀 إرسال الطلب';
+    submitting = false;
   }
 };
 
+// ============================================================
 // Login
+// ============================================================
 document.getElementById('btnLogin').onclick = async () => {
   const name = val('inName');
   const phone = val('inPhone');
@@ -299,7 +412,7 @@ document.getElementById('btnLogin').onclick = async () => {
   if(!/^01\d{9}$/.test(phone)) return toast('رقم موبايل مش صحيح');
   const btn = document.getElementById('btnLogin');
   btn.disabled = true; btn.textContent = 'جاري الدخول...';
-  try {
+  try{
     await update(ref(db, 'customers/' + phone), {name, phone, updatedAt: Date.now()});
     localStorage.setItem('wasal_customer', JSON.stringify({name, phone}));
     me = {name, phone};
@@ -311,7 +424,9 @@ document.getElementById('btnLogin').onclick = async () => {
   }
 };
 
+// ============================================================
 // Init
+// ============================================================
 (async () => {
   await new Promise(r => setTimeout(r, 900));
   document.getElementById('loader').classList.add('hidden');
@@ -362,8 +477,8 @@ function renderOrder(o){
   d.className = 'order';
   d.innerHTML = `
     <div class="top"><span class="id">${o.id}</span><span class="badge b-${o.status}">${statusNames[o.status] || o.status}</span></div>
-    <div style="font-size:14px;margin-bottom:6px"><b>من:</b> ${o.pickup.region}, ${o.pickup.street}</div>
-    <div style="font-size:14px;margin-bottom:6px"><b>إلى:</b> ${o.delivery.region}, ${o.delivery.street}</div>
+    <div style="font-size:14px;margin-bottom:6px"><b>من:</b> ${o.pickup.region}, ${o.pickup.street}${o.pickup.building ? ' - ' + o.pickup.building : ''}</div>
+    <div style="font-size:14px;margin-bottom:6px"><b>إلى:</b> ${o.delivery.region}, ${o.delivery.street}${o.delivery.building ? ' - ' + o.delivery.building : ''}</div>
     <div style="font-size:13px;color:var(--mut);margin-bottom:8px">${o.items}</div>
     <div class="sum"><span>الطلب</span><span>${o.orderPrice} ج</span></div>
     <div class="sum"><span>التوصيل (${o.distanceKm} كم)</span><span>${o.deliveryFee} ج</span></div>
